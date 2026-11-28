@@ -12,12 +12,12 @@ export const dynamic = "force-dynamic";
  * /api/cron/content-agent: fails closed (500) if CRON_SECRET isn't set,
  * rather than silently running unauthenticated.
  *
- * If SENDGRID_API_KEY isn't configured yet, this returns 200 with
+ * If RESEND_API_KEY isn't configured yet, this returns 200 with
  * configured: false rather than erroring — that's an expected, visible
- * "not set up yet" state, not a failure, until SendGrid + the sanatix.net
- * sending domain are set up (see account-manager-agent.ts's header
- * comment for exactly what's still needed and why it can't be done from
- * here).
+ * "not set up yet" state, not a failure. As of Nov 28 2026, RESEND_API_KEY
+ * is set and sanatix.net is verified on Resend, so this agent is live;
+ * see account-manager-agent.ts's header comment for the real remaining
+ * blocker (vendors.contact_email still mostly null).
  */
 export async function GET(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
@@ -38,11 +38,11 @@ export async function GET(req: NextRequest) {
     if (!result.configured) {
       await finishAgentRun(run.id, {
         status: "success",
-        summary: "SENDGRID_API_KEY not set — nothing sent. See account-manager-agent.ts for setup steps.",
+        summary: "RESEND_API_KEY not set — nothing sent. See account-manager-agent.ts for setup steps.",
       });
       return NextResponse.json({
         configured: false,
-        message: "Ali isn't live yet: SENDGRID_API_KEY is not set, and a verified sanatix.net sending domain is needed on the SendGrid account.",
+        message: "Ali isn't live yet: RESEND_API_KEY is not set in this environment.",
       });
     }
 

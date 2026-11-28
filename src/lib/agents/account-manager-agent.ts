@@ -21,7 +21,15 @@ import { SITE_URL } from "@/lib/constants";
  *   3. Marks outreach_sent_at / outreach_status so the same vendor is
  *      never emailed twice by this agent.
  *
- * THE REAL BLOCKER (as of this run): vendors.contact_email is only
+ * Fixed Nov 28 2026: this agent was originally wired to SendGrid, but a
+ * SendGrid account/API key/domain verification was never set up (needed
+ * Fahoood's own access) — so Ali had been dormant since merge despite the
+ * header above always having said "via Resend". sanatix.net's Resend
+ * domain is now verified and RESEND_API_KEY is live in Vercel (set up for
+ * a different outbound-email need), so this now actually sends through
+ * Resend's /emails endpoint instead. CRON_SECRET is unchanged.
+ *
+ * THE REAL BLOCKER NOW (as of this run): vendors.contact_email is only
  * populated going forward — content-agent's vendor-discovery prompt was
  * updated alongside this file to capture a public contact email when one
  * is genuinely listed (never invented). All 202 vendors in the database
@@ -32,19 +40,6 @@ import { SITE_URL } from "@/lib/constants";
  * the existing 202 from their public websites/Instagram bios — a
  * reasonable next build, not done here to avoid guessing contact details
  * for real businesses without verifying each one.
- *
- * Also blocked until configured (see .env.local.example):
- *   - SENDGRID_API_KEY — already a placeholder var in .env.local.example
- *     (never wired to any code path until now); needs a real SendGrid
- *     account + API key.
- *   - A verified sending domain for sanatix.net on that SendGrid account
- *     (domain authentication, so mail from support@sanatix.net doesn't
- *     land in spam), with support@sanatix.net as the From address.
- *   - CRON_SECRET (already required by content-agent; reused here)
- * None of these can be created on Fahoood's behalf — account creation and
- * domain verification need his own access. Until they're set, GET on the
- * cron route below returns a clear "not configured" response instead of
- * silently failing.
  */
 
 const BATCH_SIZE = 25; // keep outbound volume modest and deliverability-friendly
@@ -141,28 +136,28 @@ support@sanatix.net`;
   return { subject, text };
 }
 
-async function sendViaSendGrid(to: string, subject: string, text: string): Promise<{ ok: boolean; error?: string }> {
-  const apiKey = process.env.SENDGRID_API_KEY;
-  if (!apiKey) return { ok: false, error: "SENDGRID_API_KEY not set" };
+async function sendViaResend(to: string, subject: string, text: string): Promise<{ ok: boolean; error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return { ok: false, error: "RESEND_API_KEY not set" };
 
   try {
-    const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        personalizations: [{ to: [{ email: to }] }],
-        from: { email: FROM_EMAIL, name: FROM_NAME },
-        reply_to: { email: FROM_EMAIL, name: FROM_NAME },
+        from: `${FROM_NAME} <${FROM_EMAIL}>`,
+        to: [to],
+        reply_to: FROM_EMAIL,
         subject,
-        content: [{ type: "text/plain", value: text }],
+        text,
       }),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      return { ok: false, error: `SendGrid ${res.status}: ${body.slice(0, 300)}` };
+      return { ok: false, error: `Resend ${res.status}: ${body.slice(0, 300)}` };
     }
     return { ok: true };
   } catch (err) {
@@ -181,7 +176,7 @@ export interface AccountManagerRunResult {
 export async function runAccountManagerAgent(): Promise<AccountManagerRunResult> {
   const result: AccountManagerRunResult = { configured: true, candidates: 0, sent: 0, failed: 0, errors: [] };
 
-  if (!process.env.SENDGRID_API_KEY) {
+  if (!process.env.RESEND_API_KEY) {
     result.configured = false;
     return result;
   }
@@ -192,7 +187,7 @@ export async function runAccountManagerAgent(): Promise<AccountManagerRunResult>
 
   for (const vendor of vendors) {
     const { subject, text } = buildEmail(vendor);
-    const outcome = await sendViaSendGrid(vendor.contact_email, subject, text);
+    const outcome = await sendViaResend(vendor.contact_email, subject, text);
 
     const { error: updateError } = await db
       .from("vendors")
