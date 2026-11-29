@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { notifyUserPush } from "@/lib/notifications/notify-user";
+import { notifyUser } from "@/lib/notifications/notify-user";
 import { z } from "zod";
 import { NextResponse, after } from "next/server";
 
@@ -42,12 +42,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (data?.user_id) {
     const vendorName = (data as { vendors?: { name_en?: string } }).vendors?.name_en ?? "A vendor";
     after(() =>
-      notifyUserPush(
+      notifyUser(
         data.user_id as string,
+        "vendor_inquiry_response",
         "Vendor replied",
         `${vendorName} responded to your inquiry`,
-        { type: "vendor_inquiry_response", inquiryId: id }
-      ).catch((err) => console.error("notifyUserPush (inquiry response) failed:", err))
+        { inquiryId: id }
+      ).catch((err) => console.error("notifyUser (inquiry response) failed:", err))
     );
   }
 

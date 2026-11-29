@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notifyUserPush } from "@/lib/notifications/notify-user";
+import { notifyUser } from "@/lib/notifications/notify-user";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { moderateComment } from "@/lib/moderation";
@@ -146,10 +146,11 @@ async function notifyVendorOfReview(vendorId: string, rating: number) {
   if (!vendor?.owner_id) return;
 
   const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
-  await notifyUserPush(
+  await notifyUser(
     vendor.owner_id,
+    "vendor_review",
     "New review",
     `You received a ${stars} rating`,
-    { type: "vendor_review", vendorId }
+    { vendorId }
   );
 }

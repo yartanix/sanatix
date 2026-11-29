@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendExpoPushNotifications } from "@/lib/push/send-expo-push";
+import { notifyUser } from "@/lib/notifications/notify-user";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -39,7 +39,6 @@ export async function GET(req: NextRequest) {
   }
 
   let sent = 0;
-  let skipped = 0;
 
   for (const event of events ?? []) {
     const { data: favorites } = await admin
@@ -49,30 +48,21 @@ export async function GET(req: NextRequest) {
       .is("reminder_sent_at", null);
 
     for (const favorite of favorites ?? []) {
-      const { data: tokens } = await admin
-        .from("push_tokens")
-        .select("expo_push_token")
-        .eq("user_id", favorite.user_id);
-      const expoTokens = (tokens ?? []).map((t) => t.expo_push_token).filter(Boolean) as string[];
-
-      if (expoTokens.length === 0) {
-        skipped++;
-        // Still mark it sent — no device to reach, retrying daily forever
-        // would just re-run this same no-op lookup for every future sweep.
-        await admin.from("favorites").update({ reminder_sent_at: new Date().toISOString() }).eq("id", favorite.id);
-        continue;
-      }
-
-      await sendExpoPushNotifications(
-        expoTokens,
+      // notifyUser always writes the in-app notification (bell menu,
+      // works with no push permission and on web) and additionally pushes
+      // if the user has a registered device — so this never "skips"
+      // someone the way a push-only send would.
+      await notifyUser(
+        favorite.user_id,
+        "favorite_event_reminder",
         "Starting tomorrow",
         `${event.title_en} is happening tomorrow — don't miss it!`,
-        { type: "favorite_event_reminder", eventId: event.id }
+        { eventId: event.id }
       );
       sent++;
       await admin.from("favorites").update({ reminder_sent_at: new Date().toISOString() }).eq("id", favorite.id);
     }
   }
 
-  return NextResponse.json({ eventsSwept: events?.length ?? 0, sent, skipped });
+  return NextResponse.json({ eventsSwept: events?.length ?? 0, sent });
 }

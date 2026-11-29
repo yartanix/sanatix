@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notifyUserPush } from "@/lib/notifications/notify-user";
+import { notifyUser } from "@/lib/notifications/notify-user";
 import { z } from "zod";
 import { NextResponse, after } from "next/server";
 
@@ -65,10 +65,11 @@ async function notifyVendorOfInquiry(vendorId: string, fromName: string) {
     .maybeSingle();
   if (!vendor?.owner_id) return;
 
-  await notifyUserPush(
+  await notifyUser(
     vendor.owner_id,
+    "vendor_inquiry",
     "New inquiry",
     `${fromName} asked about ${vendor.name_en ?? "your listing"}`,
-    { type: "vendor_inquiry", vendorId }
+    { vendorId }
   );
 }

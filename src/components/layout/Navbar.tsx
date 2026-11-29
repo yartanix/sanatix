@@ -6,6 +6,7 @@ import { Menu, X, Globe, LayoutDashboard, LogOut, ShieldCheck, PartyPopper, User
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import NotificationBell from "@/components/layout/NotificationBell";
 
 export default function Navbar() {
   const t = useTranslations();
@@ -128,6 +129,7 @@ export default function Navbar() {
           </button>
           {user ? (
             <>
+              <NotificationBell isRTL={isRTL} />
               <Link href="/community" className="flex items-center gap-1.5 text-sm text-brand-warm-white/75 hover:text-brand-warm-white transition-colors">
                 <Users size={15} />
                 {isRTL ? "المجتمع" : "Community"}
