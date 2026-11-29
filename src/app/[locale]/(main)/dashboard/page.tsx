@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
+import ReferralInviteCard from "@/components/dashboard/ReferralInviteCard";
 import { Link } from "@/i18n/routing";
 import { Calendar, Ticket, Wallet, Star, TrendingUp, Plus, Store, MapPin, Heart } from "lucide-react";
 import { formatDate, formatCurrency } from "@/lib/utils";
@@ -39,7 +40,7 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/login?next=/${locale}/dashboard`);
 
-  const [{ data: profile }, { data: bookingsData }, { count: reviewCount }, { data: trendingData }] = await Promise.all([
+  const [{ data: profile }, { data: bookingsData }, { count: reviewCount }, { data: trendingData }, { count: referralCount }] = await Promise.all([
     supabase.from("profiles").select("full_name, role").eq("id", user.id).single(),
     supabase
       .from("bookings")
@@ -55,6 +56,10 @@ export default async function DashboardPage() {
       .order("is_featured", { ascending: false })
       .order("view_count", { ascending: false })
       .limit(4),
+    // Invite-a-friend growth loop (migration 028) — profiles_read_all
+    // already grants SELECT on every column to anyone, so this count
+    // needs no new RLS policy.
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("referred_by", user.id),
   ]);
 
   const bookings = (bookingsData ?? []) as unknown as BookingRow[];
@@ -221,6 +226,10 @@ export default async function DashboardPage() {
             )}
           </div>
 
+        </div>
+
+        <div className="mt-6">
+          <ReferralInviteCard userId={user.id} referralCount={referralCount ?? 0} isRTL={isRTL} />
         </div>
       </div>
     </div>

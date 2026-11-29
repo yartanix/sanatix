@@ -27,6 +27,15 @@ export default function RegisterPage() {
   const next = searchParams.get("next");
   const redirectTo = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 
+  // A referral link is just `${SITE_URL}/register?ref=<referrer's user
+  // id>` (shown to the referrer on /dashboard). Only a loose shape check
+  // here — the real validation (does this uuid belong to a real user,
+  // and isn't the signer-upper referring themselves) happens server-side
+  // in handle_new_user() (migration 028), since this is just untrusted
+  // client input either way.
+  const refParam = searchParams.get("ref");
+  const referredBy = refParam && /^[0-9a-f-]{36}$/i.test(refParam) ? refParam : undefined;
+
   const [step, setStep] = useState<1 | 2>(1);
   const [role, setRole] = useState<Role>("customer");
   const [fullName, setFullName] = useState("");
@@ -45,7 +54,7 @@ export default function RegisterPage() {
       email,
       password,
       options: {
-        data: { full_name: fullName, phone, role },
+        data: { full_name: fullName, phone, role, ...(referredBy ? { referred_by: referredBy } : {}) },
         emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });

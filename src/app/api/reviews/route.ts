@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyUser } from "@/lib/notifications/notify-user";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { moderateComment } from "@/lib/moderation";
 
@@ -117,5 +119,38 @@ export async function POST(req: Request) {
     : await supabase.from("reviews").insert(row).select().single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  // Best-effort: only notify on a genuinely new review (not an edit to an
+  // existing one — the vendor/organizer already knows about that one) and
+  // only for vendor reviews, since that's the side with no other signal
+  // today (an event organizer sees event reviews on their own dashboard;
+  // a vendor has no equivalent surface yet, see vendor dashboard follow-up).
+  if (!existing && vendor_id) {
+    after(() =>
+      notifyVendorOfReview(vendor_id, rating).catch((err) =>
+        console.error("notifyVendorOfReview failed:", err)
+      )
+    );
+  }
+
   return NextResponse.json(data, { status: existing ? 200 : 201 });
+}
+
+async function notifyVendorOfReview(vendorId: string, rating: number) {
+  const admin = createAdminClient();
+  const { data: vendor } = await admin
+    .from("vendors")
+    .select("owner_id")
+    .eq("id", vendorId)
+    .maybeSingle();
+  if (!vendor?.owner_id) return;
+
+  const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+  await notifyUser(
+    vendor.owner_id,
+    "vendor_review",
+    "New review",
+    `You received a ${stars} rating`,
+    { vendorId }
+  );
 }

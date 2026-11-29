@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Link } from "@/i18n/routing";
-import { MessageSquare, Star, BadgeCheck, Store } from "lucide-react";
+import { MessageSquare, Star, BadgeCheck, Store, AlertTriangle } from "lucide-react";
 
 export const metadata = { title: "Supplier Hub - Sanatix" };
 
@@ -22,13 +22,22 @@ export default async function VendorDashboard() {
     .maybeSingle();
 
   let newInquiries = 0;
+  let overdueInquiries = 0;
   if (vendor) {
-    const { count } = await supabase
+    // A "new" inquiry sitting unanswered for 48h+ is a real responsiveness
+    // problem for an organizer waiting on a reply — not just surfaced as
+    // the same flat "new" count as a one-minute-old one. Fetched as rows
+    // (not a second count query) since the count is already small enough
+    // (vendor inquiry volume) that computing both from one query beats a
+    // second round trip.
+    const { data: newRows } = await supabase
       .from("vendor_inquiries")
-      .select("id", { count: "exact", head: true })
+      .select("created_at")
       .eq("vendor_id", vendor.id)
       .eq("status", "new");
-    newInquiries = count ?? 0;
+    newInquiries = newRows?.length ?? 0;
+    const overdueBefore = Date.now() - 48 * 60 * 60 * 1000;
+    overdueInquiries = (newRows ?? []).filter((r) => new Date(r.created_at).getTime() < overdueBefore).length;
   }
 
   if (!vendor) {
@@ -62,6 +71,20 @@ export default async function VendorDashboard() {
           {isRTL ? "مرحبًا بك في لوحة تحكم المورد" : "Welcome to your supplier dashboard"}
         </p>
       </div>
+
+      {overdueInquiries > 0 && (
+        <Link
+          href="/vendor/inquiries"
+          className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4 hover:bg-amber-100/70 transition-colors"
+        >
+          <AlertTriangle size={18} className="text-amber-600 shrink-0" />
+          <p className="text-sm text-amber-800">
+            {isRTL
+              ? `لديك ${overdueInquiries} استفسار بلا رد منذ أكثر من 48 ساعة — عملاء محتملون قد ينتقلون إلى مورد آخر.`
+              : `${overdueInquiries} ${overdueInquiries === 1 ? "inquiry has" : "inquiries have"} gone unanswered for 48h+ — potential customers may move on to another vendor.`}
+          </p>
+        </Link>
+      )}
 
       <div className="grid grid-cols-3 gap-4">
         <Link href="/vendor/inquiries" className="bg-white rounded-2xl border border-black/5 p-5 hover:border-brand-gold/30 transition-colors">

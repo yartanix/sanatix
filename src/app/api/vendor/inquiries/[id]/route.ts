@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import { notifyUser } from "@/lib/notifications/notify-user";
 import { z } from "zod";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 
 const respondSchema = z.object({
   vendorResponse: z.string().min(1).max(2000),
@@ -29,9 +30,27 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       ...(parsed.data.status ? { status: parsed.data.status } : {}),
     })
     .eq("id", id)
-    .select()
+    .select("*, vendors(name_en)")
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  // Best-effort: let whoever sent the inquiry know a vendor replied. Only
+  // meaningful when the inquiry was sent by a signed-in user (a guest
+  // inquiry with no account has nowhere to push to) and there's actually
+  // something to notify about a login-less guest sees via email/phone only.
+  if (data?.user_id) {
+    const vendorName = (data as { vendors?: { name_en?: string } }).vendors?.name_en ?? "A vendor";
+    after(() =>
+      notifyUser(
+        data.user_id as string,
+        "vendor_inquiry_response",
+        "Vendor replied",
+        `${vendorName} responded to your inquiry`,
+        { inquiryId: id }
+      ).catch((err) => console.error("notifyUser (inquiry response) failed:", err))
+    );
+  }
+
   return NextResponse.json(data);
 }
