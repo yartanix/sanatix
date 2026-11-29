@@ -210,6 +210,9 @@ export default function Navbar() {
           <div className="pt-2 flex items-center gap-3 border-t border-white/[0.08]">
             {user ? (
               <>
+                <Link href="/notifications" className="text-sm text-brand-warm-white/75" onClick={() => setMenuOpen(false)}>
+                  {isRTL ? "الإشعارات" : "Notifications"}
+                </Link>
                 <Link href="/community" className="text-sm text-brand-warm-white/75" onClick={() => setMenuOpen(false)}>
                   {isRTL ? "المجتمع" : "Community"}
                 </Link>

@@ -184,6 +184,14 @@ export default function NotificationBell({ isRTL }: { isRTL: boolean }) {
               ))
             )}
           </div>
+
+          <Link
+            href="/notifications"
+            onClick={() => setOpen(false)}
+            className="block text-center text-xs text-brand-gold font-medium py-2.5 border-t border-black/5 hover:bg-black/[0.02] transition-colors"
+          >
+            {isRTL ? "عرض الكل" : "See all"}
+          </Link>
         </div>
       )}
     </div>
