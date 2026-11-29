@@ -29,6 +29,34 @@ export default async function OrganizerDashboard() {
     }
   }
 
+  // Per-event bookings and ticket-link clicks (migration
+  // 027_organizer_click_analytics.sql adds the RLS policy that makes the
+  // outbound_clicks read below possible — before that, SELECT on that
+  // table was admin-only). Counted client-side from two flat queries
+  // rather than a view/RPC, since an organizer's event list is small
+  // (shown 5 at a time already) and this avoids adding a new DB object
+  // just to group two counts.
+  const eventIds = (events ?? []).map((e) => e.id);
+  const bookingsByEvent = new Map<string, number>();
+  const clicksByEvent = new Map<string, number>();
+  let totalBookings = 0;
+
+  if (eventIds.length > 0) {
+    const [{ data: bookingRows }, { data: clickRows }] = await Promise.all([
+      supabase.from("bookings").select("event_id").in("event_id", eventIds).neq("status", "cancelled"),
+      supabase.from("outbound_clicks").select("event_id").eq("kind", "event_ticket").in("event_id", eventIds),
+    ]);
+    for (const row of bookingRows ?? []) {
+      if (!row.event_id) continue;
+      bookingsByEvent.set(row.event_id, (bookingsByEvent.get(row.event_id) ?? 0) + 1);
+      totalBookings++;
+    }
+    for (const row of clickRows ?? []) {
+      if (!row.event_id) continue;
+      clicksByEvent.set(row.event_id, (clicksByEvent.get(row.event_id) ?? 0) + 1);
+    }
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -48,7 +76,7 @@ export default async function OrganizerDashboard() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-black/5 p-5">
           <p className="text-2xl font-semibold text-brand-midnight">{total}</p>
           <p className="text-xs text-brand-ink/50 mt-1">{isRTL ? "\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0641\u0639\u0627\u0644\u064a\u0627\u062a" : "Total Events"}</p>
@@ -60,6 +88,10 @@ export default async function OrganizerDashboard() {
         <div className="bg-white rounded-2xl border border-black/5 p-5">
           <p className="text-2xl font-semibold text-amber-600">{drafts}</p>
           <p className="text-xs text-brand-ink/50 mt-1">{isRTL ? "\u0645\u0633\u0648\u062f\u0627\u062a" : "Drafts"}</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-black/5 p-5">
+          <p className="text-2xl font-semibold text-brand-gold">{totalBookings}</p>
+          <p className="text-xs text-brand-ink/50 mt-1">{isRTL ? "\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a" : "Total Bookings"}</p>
         </div>
       </div>
 
@@ -88,6 +120,8 @@ export default async function OrganizerDashboard() {
                   <th className="text-start px-5 py-3 font-medium">{isRTL ? "\u0627\u0644\u0641\u0639\u0627\u0644\u064a\u0629" : "Event"}</th>
                   <th className="text-start px-5 py-3 font-medium hidden md:table-cell">{isRTL ? "\u0627\u0644\u0645\u062f\u064a\u0646\u0629" : "City"}</th>
                   <th className="text-start px-5 py-3 font-medium">{isRTL ? "\u0627\u0644\u062d\u0627\u0644\u0629" : "Status"}</th>
+                  <th className="text-start px-5 py-3 font-medium">{isRTL ? "\u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a" : "Bookings"}</th>
+                  <th className="text-start px-5 py-3 font-medium hidden md:table-cell">{isRTL ? "\u0627\u0644\u0646\u0642\u0631\u0627\u062a" : "Clicks"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -105,6 +139,8 @@ export default async function OrganizerDashboard() {
                           {event.status === "published" ? (isRTL ? "\u0645\u0646\u0634\u0648\u0631" : "Published") : (isRTL ? "\u0645\u0633\u0648\u062f\u0629" : "Draft")}
                         </span>
                       </td>
+                      <td className="px-5 py-3.5 text-brand-ink/70 font-medium">{bookingsByEvent.get(event.id) ?? 0}</td>
+                      <td className="px-5 py-3.5 text-brand-ink/60 hidden md:table-cell">{clicksByEvent.get(event.id) ?? 0}</td>
                     </tr>
                   );
                 })}
