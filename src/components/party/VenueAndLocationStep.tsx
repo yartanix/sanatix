@@ -10,9 +10,11 @@ const EMPTY_LOCATION: CustomLocation = { name: "", address: "", lat: null, lng: 
 
 // Step 3 of the journey. Picking a published venue is entirely
 // optional — a visitor can instead describe their own location (home,
-// majlis, anywhere) via LocationPicker, or skip both and move on with
-// no location at all. Whatever they pick travels forward as query
-// params into the review step.
+// majlis, anywhere) via LocationPicker, or skip both and move on. What
+// they pick travels forward as query params into the suppliers step
+// (and beyond). Prefilled from `baseParams` when the organizer jumps
+// back here from the wizard nav to edit a venue/location they already
+// picked, so re-visiting never means starting over.
 export default function VenueAndLocationStep({
   isRTL,
   venues,
@@ -22,20 +24,38 @@ export default function VenueAndLocationStep({
   isRTL: boolean;
   venues: Venue[];
   showVenues: boolean;
-  // Every param collected so far (title, date, time, age, city, budget,
-  // needs) — carried through untouched into the review step.
+  // Every param collected so far (title, date, time, endTime, city,
+  // budget, needs, guests, …) — carried through untouched into the next
+  // step.
   baseParams: Record<string, string>;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"none" | "venue" | "custom">(showVenues && venues.length > 0 ? "venue" : "none");
-  const [venueId, setVenueId] = useState<string | null>(null);
-  const [customLocation, setCustomLocation] = useState<CustomLocation>(EMPTY_LOCATION);
+  const initialVenueId = baseParams.venueId ?? null;
+  const initialHasCustom = Boolean(baseParams.locName || baseParams.locAddr);
+  const [mode, setMode] = useState<"none" | "venue" | "custom">(
+    initialVenueId ? "venue" : initialHasCustom ? "custom" : showVenues && venues.length > 0 ? "venue" : "none"
+  );
+  const [venueId, setVenueId] = useState<string | null>(initialVenueId);
+  const [customLocation, setCustomLocation] = useState<CustomLocation>(
+    initialHasCustom
+      ? {
+          name: baseParams.locName ?? "",
+          address: baseParams.locAddr ?? "",
+          lat: baseParams.lat ? Number(baseParams.lat) : null,
+          lng: baseParams.lng ? Number(baseParams.lng) : null,
+        }
+      : EMPTY_LOCATION
+  );
 
   const selectedVenue = useMemo(() => venues.find((v) => v.id === venueId) ?? null, [venues, venueId]);
 
-  function continueToReview() {
+  function continueForward() {
     const params = new URLSearchParams(baseParams);
-    params.set("step", "review");
+    params.delete("venueId");
+    params.delete("locName");
+    params.delete("locAddr");
+    params.delete("lat");
+    params.delete("lng");
     if (mode === "venue" && selectedVenue) {
       params.set("venueId", selectedVenue.id);
     } else if (mode === "custom") {
@@ -44,6 +64,7 @@ export default function VenueAndLocationStep({
       if (customLocation.lat != null) params.set("lat", String(customLocation.lat));
       if (customLocation.lng != null) params.set("lng", String(customLocation.lng));
     }
+    params.set("step", "suppliers");
     router.push(`/plan-a-party?${params.toString()}`);
   }
 
@@ -152,10 +173,10 @@ export default function VenueAndLocationStep({
       )}
 
       <button
-        onClick={continueToReview}
+        onClick={continueForward}
         className="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-br from-brand-gold-light to-brand-gold text-brand-midnight font-semibold py-3 px-8 rounded-xl text-sm hover:opacity-90 transition-opacity"
       >
-        {isRTL ? "متابعة إلى المراجعة" : "Continue to review"}
+        {isRTL ? "متابعة إلى الموردين" : "Continue to suppliers"}
       </button>
     </section>
   );

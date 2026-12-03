@@ -31,6 +31,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     uid: `party-${rsvp.party_id}@sanatix.net`,
     title: rsvp.title,
     startsAt: rsvp.starts_at,
+    endsAt: rsvp.ends_at,
     location,
     description: rsvp.notes ?? undefined,
     url: `${SITE_URL}/rsvp/${token}`,

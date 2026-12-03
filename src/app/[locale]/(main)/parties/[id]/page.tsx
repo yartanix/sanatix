@@ -8,7 +8,7 @@ import GuestManager from "@/components/party/GuestManager";
 import PartyStats from "@/components/party/PartyStats";
 import DoorPassCard from "@/components/party/DoorPassCard";
 import PartyMembers from "@/components/party/PartyMembers";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateRange } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants";
 import type { DirectoryProfile, Party, PartyGuest } from "@/types";
 
@@ -58,7 +58,7 @@ export default async function PartyDashboardPage({ params }: PageProps) {
         <h1 className="text-2xl font-bold tracking-tight text-brand-midnight">{typedParty.title}</h1>
         <div className="flex items-center gap-1.5 text-sm text-brand-ink/55 mt-2">
           <CalendarDays size={14} />
-          {formatDateTime(typedParty.starts_at, isRTL ? "ar-SA" : "en-US")}
+          {formatDateRange(typedParty.starts_at, typedParty.ends_at, isRTL ? "ar-SA" : "en-US")}
         </div>
         {typedParty.location_name && (
           <div className="flex items-center gap-1.5 text-sm text-brand-ink/55 mt-1">

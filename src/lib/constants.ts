@@ -8,8 +8,15 @@ export const SITE_URL = "https://sanatix.net";
 // platform's primary focus. Concerts/conferences (mostly under
 // "entertainment" and "conference") are kept as real, bookable categories,
 // just no longer what the homepage and default filters lead with.
+// Ordered with the broadest, highest-volume categories first — not
+// kids_party first. Sanatix is a general events marketplace (concerts,
+// conferences, weddings, sports, community events, parties of every
+// kind), and this order drives the homepage's quick-filter chips and
+// the /events filter bar, so it's the first thing a new visitor reads
+// as "what this platform is for." (Nov 2026: stop leading with kids —
+// see the homepage copy rewrite in the same change.)
 export const EVENT_CATEGORIES = [
-  "kids_party", "family", "wedding", "entertainment",
+  "entertainment", "kids_party", "family", "wedding",
   "exhibition", "sports", "community", "corporate", "conference",
 ] as const;
 
