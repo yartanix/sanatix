@@ -144,6 +144,29 @@ export interface VendorInquiry {
   created_at: string;
 }
 
+export type VendorInvitationStatus = "invited" | "offer_submitted" | "accepted" | "declined" | "withdrawn";
+
+/** An organizer inviting a specific vendor to bid on their event — distinct
+ * from VendorInquiry (a guest's unsolicited contact-form question with no
+ * event or offer involved) and EventInvite below (inviting a Sanatix user
+ * attendee, not a vendor). An "accepted" row is what "events this vendor
+ * participated in" means on the supplier side (migration 030). */
+export interface EventVendorInvitation {
+  id: string;
+  event_id: string;
+  vendor_id: string;
+  invited_by: string;
+  category: string | null;
+  message: string | null;
+  status: VendorInvitationStatus;
+  offer_amount: number | null;
+  offer_currency: "SAR" | "AED" | "KWD" | "QAR" | null;
+  offer_message: string | null;
+  offer_submitted_at: string | null;
+  responded_at: string | null;
+  created_at: string;
+}
+
 export interface CrowdfundingCampaign {
   id: string;
   organizer_id: string;

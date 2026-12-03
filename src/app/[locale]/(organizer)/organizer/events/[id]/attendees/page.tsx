@@ -6,6 +6,7 @@ import { formatDateTime, formatCurrency } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants";
 import EventCheckinBox from "@/components/organizer/EventCheckinBox";
 import EventInviteManager from "@/components/organizer/EventInviteManager";
+import EventVendorInviteManager, { type InvitationRow } from "@/components/organizer/EventVendorInviteManager";
 import type { DirectoryProfile } from "@/types";
 
 interface PageProps {
@@ -44,6 +45,16 @@ export default async function AttendeesPage({ params }: PageProps) {
     .eq("organizer_id", user.id)
     .single();
   if (!event) notFound();
+
+  const { data: vendorInvitationRows } = await supabase
+    .from("event_vendor_invitations")
+    .select("id, vendor_id, category, message, status, offer_amount, offer_currency, offer_message, created_at, vendors(name_ar, name_en, category)")
+    .eq("event_id", id)
+    .order("created_at", { ascending: false });
+  const vendorInvitations = (vendorInvitationRows ?? []).map((row) => ({
+    ...row,
+    vendor: (row as unknown as { vendors: InvitationRow["vendor"] }).vendors,
+  })) as unknown as InvitationRow[];
 
   const { data: inviteRows } = await supabase
     .from("event_invites")
@@ -105,6 +116,15 @@ export default async function AttendeesPage({ params }: PageProps) {
         initialInvites={invitedProfiles}
         isRTL={isRTL}
       />
+
+      <div id="suppliers">
+        <EventVendorInviteManager
+          eventId={id}
+          defaultCategory=""
+          initialInvitations={vendorInvitations}
+          isRTL={isRTL}
+        />
+      </div>
 
       {!bookings || bookings.length === 0 ? (
         <div className="bg-white rounded-2xl border border-black/5 p-12 text-center">

@@ -48,6 +48,39 @@ export interface VendorInquiry {
   created_at: string;
 }
 
+export type EventVendorInvitationStatus = "invited" | "offer_submitted" | "accepted" | "declined" | "withdrawn";
+
+// Only the event fields this app's Invitations/Events screens actually show
+// — a slimmer mirror of the web app's Event type, same pattern as Vendor
+// above being a slimmer mirror of the web's.
+export interface EventLite {
+  id: string;
+  title_ar: string;
+  title_en: string;
+  cover_image: string | null;
+  venue_name: string | null;
+  venue_city: string;
+  starts_at: string;
+  ends_at: string;
+  category: string;
+}
+
+export interface EventVendorInvitation {
+  id: string;
+  event_id: string;
+  vendor_id: string;
+  category: string | null;
+  message: string | null;
+  status: EventVendorInvitationStatus;
+  offer_amount: number | null;
+  offer_currency: string | null;
+  offer_message: string | null;
+  offer_submitted_at: string | null;
+  responded_at: string | null;
+  created_at: string;
+  events?: EventLite | null;
+}
+
 export interface Review {
   id: string;
   user_id: string;
