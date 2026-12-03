@@ -6,6 +6,7 @@ import { useRouter } from "@/i18n/routing";
 import { Check, Loader2, Share2, MessageCircle, Copy, ArrowRight } from "lucide-react";
 import PartyAiAssistant, { type AiPatch } from "./PartyAiAssistant";
 import type { DraftGuest } from "./PartyGuestsStep";
+import type { SelectedVendor } from "./PartySuppliersStep";
 import { SITE_URL } from "@/lib/constants";
 import type { PartyGuest } from "@/types";
 
@@ -47,6 +48,7 @@ export default function ReviewStep({
   summary,
   payload,
   guests,
+  inviteVendors,
   editHrefs,
   currentParams,
 }: {
@@ -54,6 +56,7 @@ export default function ReviewStep({
   summary: ReviewSummary;
   payload: ReviewPayload;
   guests: DraftGuest[];
+  inviteVendors: SelectedVendor[];
   editHrefs: { occasion: string; preferences: string; venue: string; suppliers: string; guests: string };
   // The full set of query params this review was built from — used to
   // apply an AI-proposed patch by re-navigating with a couple of keys
@@ -97,6 +100,17 @@ export default function ReviewStep({
       }
       if (!res.ok) throw new Error("failed");
       const { party } = await res.json();
+
+      if (inviteVendors.length > 0) {
+        // Best-effort, non-blocking: the party is already created either
+        // way — a failed invite send shouldn't strand the organizer on
+        // this screen. They can always invite more from the party page.
+        fetch(`/api/parties/${party.id}/vendor-invitations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ vendors: inviteVendors }),
+        }).catch(() => {});
+      }
 
       if (guests.length === 0) {
         router.push(`/parties/${party.id}`);
@@ -260,6 +274,17 @@ export default function ReviewStep({
         {row(isRTL ? "المناسبة" : "Occasion", `${summary.title} · ${summary.dateLabel}`, editHrefs.occasion)}
         {row(isRTL ? "التفاصيل" : "Preferences", `${summary.cityLabel} · ${summary.budgetLabel}`, editHrefs.preferences)}
         {summary.needLabels.length > 0 && row(isRTL ? "الاحتياجات" : "Needs", summary.needLabels.join(", "), editHrefs.suppliers)}
+        {row(
+          isRTL ? "دعوات الموردين" : "Supplier invitations",
+          inviteVendors.length > 0
+            ? isRTL
+              ? `سيتم دعوة ${inviteVendors.length} مورد لتقديم عرض`
+              : `${inviteVendors.length} supplier${inviteVendors.length === 1 ? "" : "s"} will be invited to bid`
+            : isRTL
+              ? "لم يتم اختيار أحد"
+              : "None selected",
+          editHrefs.suppliers
+        )}
         {row(
           isRTL ? "القاعة أو الموقع" : "Venue or location",
           summary.venueLabel ?? summary.locationLabel ?? (isRTL ? "لم يُحدد" : "Not set"),

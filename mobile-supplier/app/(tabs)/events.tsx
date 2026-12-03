@@ -32,11 +32,13 @@ export default function EventsScreen() {
     }
     const { data } = await supabase
       .from("event_vendor_invitations")
-      .select("*, events(id, title_ar, title_en, cover_image, venue_name, venue_city, starts_at, ends_at, category)")
+      .select(
+        "*, events(id, title_ar, title_en, cover_image, venue_name, venue_city, starts_at, ends_at, category), parties(id, title, cover_image, location_name, starts_at, ends_at)"
+      )
       .in("vendor_id", ids)
       .eq("status", "accepted")
       .order("created_at", { ascending: false });
-    setInvitations(((data ?? []) as EventVendorInvitation[]).filter((i) => i.events));
+    setInvitations(((data ?? []) as EventVendorInvitation[]).filter((i) => i.events || i.parties));
     setLoading(false);
   }, [status, profile]);
 
@@ -47,7 +49,8 @@ export default function EventsScreen() {
     const ongoingList: EventVendorInvitation[] = [];
     const pastList: EventVendorInvitation[] = [];
     for (const inv of invitations) {
-      const ends = inv.events?.ends_at ? new Date(inv.events.ends_at).getTime() : null;
+      const endsRaw = inv.events?.ends_at ?? inv.parties?.ends_at ?? null;
+      const ends = endsRaw ? new Date(endsRaw).getTime() : null;
       const isPast = ends !== null && ends < now;
       (isPast ? pastList : ongoingList).push(inv);
     }
@@ -98,34 +101,43 @@ export default function EventsScreen() {
           </Text>
         }
         renderItem={({ item }) => {
-          const event = item.events!;
+          const event = item.events;
+          const party = item.parties;
+          const title = event?.title_en ?? party?.title ?? "Event";
+          const startsAt = event?.starts_at ?? party?.starts_at ?? null;
+          const endsAt = event?.ends_at ?? party?.ends_at ?? null;
+          const place = event ? (event.venue_name ?? event.venue_city) : party?.location_name;
           return (
             <View style={styles.card}>
-              <Text style={{ fontWeight: "700", color: colors.ink }}>{event.title_en}</Text>
+              <Text style={{ fontWeight: "700", color: colors.ink }}>{title}</Text>
               <View style={{ marginTop: 6, gap: 2 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <CalendarDays size={12} color={colors.inkFaint} />
-                  <Text style={styles.subtle}>{new Date(event.starts_at).toLocaleString()}</Text>
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <MapPin size={12} color={colors.inkFaint} />
-                  <Text style={styles.subtle}>{event.venue_name ?? event.venue_city}</Text>
-                </View>
+                {startsAt && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    <CalendarDays size={12} color={colors.inkFaint} />
+                    <Text style={styles.subtle}>{new Date(startsAt).toLocaleString()}</Text>
+                  </View>
+                )}
+                {place && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    <MapPin size={12} color={colors.inkFaint} />
+                    <Text style={styles.subtle}>{place}</Text>
+                  </View>
+                )}
               </View>
               {item.offer_amount != null && (
                 <Text style={{ marginTop: 8, fontSize: 12, fontWeight: "600", color: colors.gold }}>
                   Confirmed at {item.offer_amount} {item.offer_currency}
                 </Text>
               )}
-              {tab === "ongoing" && (
+              {tab === "ongoing" && startsAt && (
                 <Pressable
                   style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 }}
                   onPress={() =>
                     addEventToCalendar({
-                      title: event.title_en,
-                      startsAt: event.starts_at,
-                      endsAt: event.ends_at,
-                      notes: event.venue_name ?? undefined,
+                      title,
+                      startsAt,
+                      endsAt,
+                      notes: place ?? undefined,
                     })
                   }
                 >

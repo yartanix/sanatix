@@ -65,9 +65,27 @@ export interface EventLite {
   category: string;
 }
 
+// A slimmer mirror of the web app's Party type — only what the
+// Invitations/Events screens show for a party-based invitation
+// (migration 032: a host inviting vendors from the Plan-a-Party wizard's
+// Suppliers step, same mechanism as an organizer inviting vendors to a
+// regular event, just pointed at a party instead).
+export interface PartyLite {
+  id: string;
+  title: string;
+  cover_image: string | null;
+  location_name: string | null;
+  starts_at: string;
+  ends_at: string | null;
+}
+
+// Exactly one of event_id / party_id is set, never both (migration 032)
+// — exactly one of `events` / `parties` below comes back populated to
+// match. Screens read whichever is present.
 export interface EventVendorInvitation {
   id: string;
-  event_id: string;
+  event_id: string | null;
+  party_id: string | null;
   vendor_id: string;
   category: string | null;
   message: string | null;
@@ -79,6 +97,7 @@ export interface EventVendorInvitation {
   responded_at: string | null;
   created_at: string;
   events?: EventLite | null;
+  parties?: PartyLite | null;
 }
 
 export interface Review {
