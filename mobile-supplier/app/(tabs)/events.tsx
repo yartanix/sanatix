@@ -1,0 +1,142 @@
+import { useCallback, useMemo, useState } from "react";
+import { View, Text, Pressable, ActivityIndicator, FlatList } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { CalendarDays, MapPin, CalendarPlus } from "lucide-react-native";
+import { useAccessState } from "@/lib/access";
+import { AccessGate } from "@/components/AccessGate";
+import { supabase } from "@/lib/supabase";
+import { styles, colors } from "@/lib/styles";
+import { addEventToCalendar } from "@/lib/calendar";
+import type { EventVendorInvitation } from "@/lib/types";
+
+type Tab = "ongoing" | "past";
+
+// Events this vendor is confirmed for — an accepted invitation (migration
+// 030, respond_to_vendor_offer). Split into Ongoing (hasn't ended yet) and
+// Past (already over) by the event's own starts_at/ends_at, same split the
+// web app uses for "Plan a Party"'s date range.
+export default function EventsScreen() {
+  const { status, profile } = useAccessState(["supplier", "admin"]);
+  const [invitations, setInvitations] = useState<EventVendorInvitation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<Tab>("ongoing");
+
+  const load = useCallback(async () => {
+    if (status !== "ok" || !profile) return;
+    const { data: vendors } = await supabase.from("vendors").select("id").eq("owner_id", profile.id);
+    const ids = (vendors ?? []).map((v) => v.id);
+    if (ids.length === 0) {
+      setInvitations([]);
+      setLoading(false);
+      return;
+    }
+    const { data } = await supabase
+      .from("event_vendor_invitations")
+      .select("*, events(id, title_ar, title_en, cover_image, venue_name, venue_city, starts_at, ends_at, category)")
+      .in("vendor_id", ids)
+      .eq("status", "accepted")
+      .order("created_at", { ascending: false });
+    setInvitations(((data ?? []) as EventVendorInvitation[]).filter((i) => i.events));
+    setLoading(false);
+  }, [status, profile]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const { ongoing, past } = useMemo(() => {
+    const now = Date.now();
+    const ongoingList: EventVendorInvitation[] = [];
+    const pastList: EventVendorInvitation[] = [];
+    for (const inv of invitations) {
+      const ends = inv.events?.ends_at ? new Date(inv.events.ends_at).getTime() : null;
+      const isPast = ends !== null && ends < now;
+      (isPast ? pastList : ongoingList).push(inv);
+    }
+    return { ongoing: ongoingList, past: pastList };
+  }, [invitations]);
+
+  if (status !== "ok") {
+    return <AccessGate status={status} roleLabel="vendor" feature="your events" />;
+  }
+
+  if (loading) {
+    return (
+      <View style={[styles.screen, { alignItems: "center", justifyContent: "center" }]}>
+        <ActivityIndicator color={colors.gold} />
+      </View>
+    );
+  }
+
+  const list = tab === "ongoing" ? ongoing : past;
+
+  return (
+    <View style={styles.screen}>
+      <View style={{ flexDirection: "row", gap: 8, padding: 20, paddingBottom: 8 }}>
+        {(["ongoing", "past"] as Tab[]).map((t) => (
+          <Pressable
+            key={t}
+            onPress={() => setTab(t)}
+            style={{
+              flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: "center",
+              backgroundColor: tab === t ? colors.midnight : "#fff",
+              borderWidth: 1, borderColor: colors.border,
+            }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: "700", color: tab === t ? colors.warmWhite : colors.inkFaint }}>
+              {t === "ongoing" ? `Ongoing & Upcoming (${ongoing.length})` : `Past (${past.length})`}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <FlatList
+        data={list}
+        keyExtractor={(i) => i.id}
+        contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 12 }}
+        ListEmptyComponent={
+          <Text style={[styles.subtle, { textAlign: "center", marginTop: 40 }]}>
+            {tab === "ongoing" ? "No upcoming events yet" : "No past events yet"}
+          </Text>
+        }
+        renderItem={({ item }) => {
+          const event = item.events!;
+          return (
+            <View style={styles.card}>
+              <Text style={{ fontWeight: "700", color: colors.ink }}>{event.title_en}</Text>
+              <View style={{ marginTop: 6, gap: 2 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                  <CalendarDays size={12} color={colors.inkFaint} />
+                  <Text style={styles.subtle}>{new Date(event.starts_at).toLocaleString()}</Text>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                  <MapPin size={12} color={colors.inkFaint} />
+                  <Text style={styles.subtle}>{event.venue_name ?? event.venue_city}</Text>
+                </View>
+              </View>
+              {item.offer_amount != null && (
+                <Text style={{ marginTop: 8, fontSize: 12, fontWeight: "600", color: colors.gold }}>
+                  Confirmed at {item.offer_amount} {item.offer_currency}
+                </Text>
+              )}
+              {tab === "ongoing" && (
+                <Pressable
+                  style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 }}
+                  onPress={() =>
+                    addEventToCalendar({
+                      title: event.title_en,
+                      startsAt: event.starts_at,
+                      endsAt: event.ends_at,
+                      notes: event.venue_name ?? undefined,
+                    })
+                  }
+                >
+                  <CalendarPlus size={14} color={colors.gold} />
+                  <Text style={{ fontSize: 12, fontWeight: "600", color: colors.gold }}>Add to calendar</Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        }}
+      />
+    </View>
+  );
+}

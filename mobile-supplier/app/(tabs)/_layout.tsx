@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { LayoutDashboard, MessageSquare, Star, Store } from "lucide-react-native";
+import { LayoutDashboard, Mail, CalendarCheck, MessageSquare, Star, Store } from "lucide-react-native";
 import { colors } from "@/lib/styles";
 
 // The persistent bottom-tab shell IS the app's main screen now — it
@@ -20,6 +20,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{ title: "Dashboard", tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="invitations"
+        options={{ title: "Invitations", tabBarIcon: ({ color, size }) => <Mail color={color} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="events"
+        options={{ title: "Events", tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="inquiries"

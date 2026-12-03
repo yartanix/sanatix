@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { View, Text, Pressable, ActivityIndicator, ScrollView } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Store, MessageSquare, Star, BadgeCheck, LogIn } from "lucide-react-native";
+import { Store, Mail, CalendarCheck, MessageSquare, Star, BadgeCheck, LogIn } from "lucide-react-native";
 import { useAccessState } from "@/lib/access";
 import { AccessGate } from "@/components/AccessGate";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +14,8 @@ import type { Vendor } from "@/lib/types";
 // prompt woven into this screen, instead of being bounced to a
 // separate full-screen login before anything else appears.
 const PREVIEW_FEATURES = [
+  { label: "Invitations", desc: "Browse events you're invited to bid on", Icon: Mail },
+  { label: "Events", desc: "Track events you're confirmed for", Icon: CalendarCheck },
   { label: "Inquiries", desc: "Respond to new customer leads", Icon: MessageSquare },
   { label: "Reviews", desc: "Reply publicly to customer reviews", Icon: Star },
   { label: "Vendor profile", desc: "Keep your business info current", Icon: Store },
@@ -23,6 +25,7 @@ export default function Dashboard() {
   const { status, profile } = useAccessState(["supplier", "admin"]);
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [newInquiries, setNewInquiries] = useState(0);
+  const [openInvitations, setOpenInvitations] = useState(0);
   const [vendorLoading, setVendorLoading] = useState(true);
 
   useFocusEffect(
@@ -46,6 +49,12 @@ export default function Dashboard() {
             .eq("vendor_id", v.id)
             .eq("status", "new");
           if (!cancelled) setNewInquiries(count ?? 0);
+          const { count: invitationCount } = await supabase
+            .from("event_vendor_invitations")
+            .select("id", { count: "exact", head: true })
+            .eq("vendor_id", v.id)
+            .eq("status", "invited");
+          if (!cancelled) setOpenInvitations(invitationCount ?? 0);
         }
         if (!cancelled) setVendorLoading(false);
       })();
@@ -119,6 +128,8 @@ export default function Dashboard() {
   const name = vendor.name_en;
 
   const actions = [
+    { label: "Invitations", badge: openInvitations > 0 ? openInvitations : undefined, Icon: Mail, href: "/invitations" as const },
+    { label: "Events", Icon: CalendarCheck, href: "/events" as const },
     { label: "Inquiries", badge: newInquiries > 0 ? newInquiries : undefined, Icon: MessageSquare, href: "/inquiries" as const },
     { label: "Reviews", Icon: Star, href: "/reviews" as const },
     { label: "Vendor Profile", Icon: Store, href: "/profile" as const },

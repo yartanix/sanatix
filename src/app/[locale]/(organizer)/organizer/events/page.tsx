@@ -132,6 +132,12 @@ export default async function EventsListPage({ searchParams }: PageProps) {
                 >
                   {isRTL ? "الحضور" : "Attendees"}
                 </Link>
+                <Link
+                  href={`/organizer/events/${event.id}/attendees#suppliers`}
+                  className="text-xs text-brand-ink/50 hover:text-brand-gold shrink-0"
+                >
+                  {isRTL ? "الموردون" : "Suppliers"}
+                </Link>
                 <EventRowActions eventId={event.id} isRTL={isRTL} />
               </div>
             );
