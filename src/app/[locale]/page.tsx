@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Search, CalendarDays, MapPin, Sparkles, ArrowRight, PartyPopper } from "lucide-react";
+import { Search, CalendarDays, MapPin, Sparkles, ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { createClient } from "@/lib/supabase/server";
 import Navbar from "@/components/layout/Navbar";
@@ -17,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/",
     locale,
     title: isRTL
-      ? "سناتيكس — حفلات أطفال، فعاليات وتذاكر في الخليج"
-      : "Sanatix — Kids' Party Planning, Events & Tickets Across the GCC",
+      ? "سناتيكس — فعاليات وتذاكر وتخطيط مناسبات في الخليج"
+      : "Sanatix — Events, Tickets & Event Planning Across the GCC",
     description: isRTL
-      ? "خطط لحفلة طفلك مع أفضل قاعات الحفلات والمرفهين وصانعي الكيك، أو احجز تذاكر الفعاليات والمؤتمرات في السعودية والإمارات وبقية الخليج."
-      : "Plan your child's perfect party with top party venues, entertainers, and cake makers — or book tickets to concerts, conferences, and events across Saudi Arabia, the UAE, and the GCC.",
+      ? "اكتشف واحجز تذاكر الحفلات الموسيقية والمؤتمرات والفعاليات، أو خطط لأي مناسبة — عرس، حفلة، أو تجمع — مع أفضل القاعات والموردين في السعودية والإمارات وبقية الخليج."
+      : "Discover and book tickets to concerts, conferences, and events, or plan any occasion — a wedding, a party, a get-together — with top venues and vendors across Saudi Arabia, the UAE, and the GCC.",
   });
 }
 
@@ -68,7 +68,7 @@ export default async function HomePage() {
         <div className="relative">
           <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-brand-gold-light bg-brand-gold/10 border border-brand-gold/30 rounded-full px-4 py-2 mb-7">
             <Sparkles size={13} />
-            {isRTL ? "كل ما يلزم لحفلة طفلك" : "Everything for your child's party"}
+            {isRTL ? "منصة لكل أنواع الفعاليات" : "One platform for every kind of event"}
           </span>
 
           <h1 className="max-w-3xl mx-auto text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.05] text-brand-warm-white">
@@ -78,15 +78,16 @@ export default async function HomePage() {
             {t("home.heroSub")}
           </p>
 
-          {/* Primary CTA — the Plan a Party wizard. This is the main entry
-              point into the product now, so it leads, full-size, right
-              under the hero copy, ahead of the ticket search below. */}
+          {/* Primary CTA — the "organize an event" wizard. Worded generically
+              (not "Plan Your Party") since the wizard itself now handles any
+              occasion, not just kids' parties — see the Nov 2026 wizard
+              redesign, which also dropped the kids-only age question. */}
           <Link
             href="/plan-a-party"
             className="relative mt-9 inline-flex items-center gap-3 rounded-full px-8 sm:px-10 py-4 sm:py-5 bg-gradient-to-br from-brand-gold-light to-brand-gold text-brand-midnight font-bold text-base sm:text-lg shadow-[0_18px_44px_-14px_rgba(200,151,58,0.55)] hover:opacity-90 transition-opacity"
           >
-            <PartyPopper size={20} />
-            {isRTL ? "خطط لحفلتك الآن" : "Plan Your Party"}
+            <Sparkles size={20} />
+            {isRTL ? "خطط لمناسبتك الآن" : "Organize an Event"}
             <ArrowRight size={18} className={isRTL ? "rotate-180" : ""} />
           </Link>
           <p className="mt-3 text-xs text-brand-warm-white/45">

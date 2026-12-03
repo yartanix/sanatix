@@ -5,7 +5,7 @@ import { CalendarDays, MapPin } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import RsvpForm from "@/components/party/RsvpForm";
 import AddToCalendar from "@/components/party/AddToCalendar";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateRange } from "@/lib/utils";
 import type { RsvpDetails } from "@/types";
 
 interface PageProps {
@@ -85,7 +85,7 @@ export default async function RsvpPage({ params }: PageProps) {
           <div className="space-y-3">
             <div className="flex items-start gap-2.5 text-sm text-brand-ink/75">
               <CalendarDays size={16} className="mt-0.5 shrink-0 text-brand-gold" />
-              {formatDateTime(rsvp.starts_at, isRTL ? "ar-SA" : "en-US")}
+              {formatDateRange(rsvp.starts_at, rsvp.ends_at, isRTL ? "ar-SA" : "en-US")}
             </div>
             {(rsvp.location_name || rsvp.location_address) && (
               <div className="flex items-start gap-2.5 text-sm text-brand-ink/75">
@@ -108,6 +108,7 @@ export default async function RsvpPage({ params }: PageProps) {
               token={token}
               title={rsvp.title}
               startsAt={rsvp.starts_at}
+              endsAt={rsvp.ends_at}
               location={
                 [rsvp.location_name, rsvp.location_address].filter(Boolean).join(" — ") || null
               }

@@ -5,6 +5,7 @@ import { z } from "zod";
 const createPartySchema = z.object({
   title: z.string().min(1).max(200),
   startsAt: z.string().datetime({ offset: true }).or(z.string().min(1)),
+  endsAt: z.string().datetime({ offset: true }).or(z.string().min(1)).optional(),
   locationName: z.string().max(200).optional(),
   locationAddress: z.string().max(500).optional(),
   lat: z.number().optional(),
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
     );
   }
   const {
-    title, startsAt, locationName, locationAddress, lat, lng, notes, coverImage,
+    title, startsAt, endsAt, locationName, locationAddress, lat, lng, notes, coverImage,
     templateId, allowPlusOnes, customQuestion, requireEntryCode, entryCode, autoSendChannel,
   } = parsed.data;
 
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
       host_id: user.id,
       title,
       starts_at: startsAt,
+      ends_at: endsAt ?? null,
       location_name: locationName ?? null,
       location_address: locationAddress ?? null,
       lat: lat ?? null,

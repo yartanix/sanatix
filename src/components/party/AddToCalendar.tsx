@@ -16,6 +16,7 @@ export default function AddToCalendar({
   token,
   title,
   startsAt,
+  endsAt,
   location,
   notes,
   isRTL,
@@ -23,6 +24,7 @@ export default function AddToCalendar({
   token: string;
   title: string;
   startsAt: string;
+  endsAt?: string | null;
   location: string | null;
   notes: string | null;
   isRTL: boolean;
@@ -31,6 +33,7 @@ export default function AddToCalendar({
     uid: `party-${token}`,
     title,
     startsAt,
+    endsAt,
     location,
     description: notes ?? undefined,
   });

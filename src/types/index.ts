@@ -217,6 +217,7 @@ export interface Party {
   host_id: string;
   title: string;
   starts_at: string;
+  ends_at: string | null;
   location_name: string | null;
   location_address: string | null;
   lat: number | null;
@@ -261,6 +262,7 @@ export interface RsvpDetails {
   party_id: string;
   title: string;
   starts_at: string;
+  ends_at: string | null;
   location_name: string | null;
   location_address: string | null;
   notes: string | null;
