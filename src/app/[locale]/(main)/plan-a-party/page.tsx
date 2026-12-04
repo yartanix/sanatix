@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { PartyPopper, ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import Navbar from "@/components/layout/Navbar";
@@ -57,7 +57,6 @@ export default async function PlanAPartyPage({ searchParams }: PageProps) {
     guests: guestsParam, inviteVendors: inviteVendorsParam,
   } = await searchParams;
   const locale = await getLocale();
-  const t = await getTranslations();
   const isRTL = locale === "ar";
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
@@ -222,18 +221,12 @@ export default async function PlanAPartyPage({ searchParams }: PageProps) {
           <PartySuppliersStep
             isRTL={isRTL}
             locale={locale}
-            t={t}
             city={city!}
             vendorResults={vendorResults}
             addableNeeds={addableNeeds}
             initialSelection={parsedInviteVendors}
-            buildHref={(newVendorKeys) => {
-              const combined = wantsVenue ? [...newVendorKeys, "venue"] : newVendorKeys;
-              return hrefFor("suppliers", { needs: combined.length > 0 ? combined.join(",") : undefined });
-            }}
-            continueHref={(selection) =>
-              hrefFor("guests", { inviteVendors: selection.length > 0 ? JSON.stringify(selection) : undefined })
-            }
+            currentParams={allParams}
+            wantsVenue={wantsVenue}
           />
         </div>
       </div>
