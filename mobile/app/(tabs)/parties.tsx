@@ -58,7 +58,10 @@ export default function PartiesListScreen() {
             <View style={[styles.card, { alignItems: "center", paddingVertical: 40 }]}>
               <Text style={styles.subtle}>You haven&apos;t arranged a party yet</Text>
             </View>
-          ) : null
+          ) : undefined
+          // RN 0.88's FlatList no longer accepts `null` here (only
+          // ComponentType | ReactElement | undefined) — `undefined` renders
+          // nothing, same as `null` did.
         }
         renderItem={({ item }) => {
           const yes = item.party_guests.filter((g) => g.rsvp_status === "yes").length;
