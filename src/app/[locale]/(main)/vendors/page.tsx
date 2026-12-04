@@ -6,7 +6,7 @@ import { Link } from "@/i18n/routing";
 import { Search } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import VendorCard from "@/components/vendors/VendorCard";
-import { VENDOR_CATEGORIES, VENDOR_CATEGORY_LABEL } from "@/lib/constants";
+import { VENDOR_CATEGORIES, VENDOR_CATEGORY_LABEL, sortCitiesRiyadhFirst } from "@/lib/constants";
 import { buildMetadata } from "@/lib/seo";
 import type { Vendor } from "@/types";
 
@@ -71,7 +71,7 @@ export default async function VendorsPage({ searchParams }: PageProps) {
 
   // Cities to offer as filters: every city with at least one vendor listed.
   const { data: cityRows } = await supabase.from("vendors").select("city");
-  const cities = Array.from(new Set((cityRows ?? []).map((r) => r.city as string))).sort();
+  const cities = sortCitiesRiyadhFirst(Array.from(new Set((cityRows ?? []).map((r) => r.city as string))));
 
   function buildHref(overrides: Record<string, string | undefined>) {
     const params = new URLSearchParams();
