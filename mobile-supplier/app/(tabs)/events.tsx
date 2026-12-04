@@ -44,8 +44,13 @@ export default function EventsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  // react-hooks/purity (new in this eslint-config-expo version) flags any
+  // Date.now() read during render as impure, in case React Compiler is ever
+  // adopted — this app doesn't use the compiler, and reading the time once
+  // per render to split "ongoing vs. past" is intentional and harmless here.
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
   const { ongoing, past } = useMemo(() => {
-    const now = Date.now();
     const ongoingList: EventVendorInvitation[] = [];
     const pastList: EventVendorInvitation[] = [];
     for (const inv of invitations) {
@@ -55,7 +60,7 @@ export default function EventsScreen() {
       (isPast ? pastList : ongoingList).push(inv);
     }
     return { ongoing: ongoingList, past: pastList };
-  }, [invitations]);
+  }, [invitations, now]);
 
   if (status !== "ok") {
     return <AccessGate status={status} roleLabel="vendor" feature="your events" />;
