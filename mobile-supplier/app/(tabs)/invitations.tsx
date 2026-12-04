@@ -40,7 +40,9 @@ export default function InvitationsScreen() {
     }
     const { data } = await supabase
       .from("event_vendor_invitations")
-      .select("*, events(id, title_ar, title_en, cover_image, venue_name, venue_city, starts_at, ends_at, category)")
+      .select(
+        "*, events(id, title_ar, title_en, cover_image, venue_name, venue_city, starts_at, ends_at, category), parties(id, title, cover_image, location_name, starts_at, ends_at)"
+      )
       .in("vendor_id", ids)
       .in("status", ["invited", "offer_submitted", "declined", "withdrawn"])
       .order("created_at", { ascending: false });
@@ -125,11 +127,15 @@ export default function InvitationsScreen() {
       }
       renderItem={({ item }) => {
         const event = item.events;
+        const party = item.parties;
+        const title = event?.title_en ?? party?.title ?? "Event";
+        const startsAt = event?.starts_at ?? party?.starts_at;
+        const place = event ? (event.venue_name ?? event.venue_city) : party?.location_name;
         const d = draftFor(item.id);
         return (
           <View style={styles.card}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <Text style={{ fontWeight: "700", color: colors.ink, flex: 1 }}>{event?.title_en ?? "Event"}</Text>
+              <Text style={{ fontWeight: "700", color: colors.ink, flex: 1 }}>{title}</Text>
               <View
                 style={{
                   paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
@@ -147,16 +153,20 @@ export default function InvitationsScreen() {
               </View>
             </View>
 
-            {event && (
+            {(event || party) && (
               <View style={{ marginTop: 6, gap: 2 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <CalendarDays size={12} color={colors.inkFaint} />
-                  <Text style={styles.subtle}>{new Date(event.starts_at).toLocaleString()}</Text>
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <MapPin size={12} color={colors.inkFaint} />
-                  <Text style={styles.subtle}>{event.venue_name ?? event.venue_city}</Text>
-                </View>
+                {startsAt && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    <CalendarDays size={12} color={colors.inkFaint} />
+                    <Text style={styles.subtle}>{new Date(startsAt).toLocaleString()}</Text>
+                  </View>
+                )}
+                {place && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    <MapPin size={12} color={colors.inkFaint} />
+                    <Text style={styles.subtle}>{place}</Text>
+                  </View>
+                )}
               </View>
             )}
 

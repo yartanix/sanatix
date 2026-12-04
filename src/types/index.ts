@@ -146,14 +146,17 @@ export interface VendorInquiry {
 
 export type VendorInvitationStatus = "invited" | "offer_submitted" | "accepted" | "declined" | "withdrawn";
 
-/** An organizer inviting a specific vendor to bid on their event — distinct
- * from VendorInquiry (a guest's unsolicited contact-form question with no
- * event or offer involved) and EventInvite below (inviting a Sanatix user
- * attendee, not a vendor). An "accepted" row is what "events this vendor
- * participated in" means on the supplier side (migration 030). */
+/** An organizer (or, since migration 032, a party host) inviting a specific
+ * vendor to bid on their event or party — distinct from VendorInquiry (a
+ * guest's unsolicited contact-form question with no event or offer
+ * involved) and EventInvite below (inviting a Sanatix user attendee, not a
+ * vendor). An "accepted" row is what "events this vendor participated in"
+ * means on the supplier side (migration 030). Exactly one of event_id /
+ * party_id is set, never both (migration 032). */
 export interface EventVendorInvitation {
   id: string;
-  event_id: string;
+  event_id: string | null;
+  party_id: string | null;
   vendor_id: string;
   invited_by: string;
   category: string | null;

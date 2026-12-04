@@ -6,7 +6,7 @@ import Navbar from "@/components/layout/Navbar";
 import OccasionStepForm from "@/components/party/OccasionStepForm";
 import PartyPlannerForm from "@/components/party/PartyPlannerForm";
 import VenueAndLocationStep from "@/components/party/VenueAndLocationStep";
-import PartySuppliersStep from "@/components/party/PartySuppliersStep";
+import PartySuppliersStep, { type SelectedVendor } from "@/components/party/PartySuppliersStep";
 import PartyGuestsStep, { type DraftGuest } from "@/components/party/PartyGuestsStep";
 import ReviewStep from "@/components/party/ReviewStep";
 import PartyWizardNav, { type WizardStepKey } from "@/components/party/PartyWizardNav";
@@ -30,6 +30,7 @@ interface PageProps {
     lat?: string;
     lng?: string;
     guests?: string;
+    inviteVendors?: string;
   }>;
 }
 
@@ -51,8 +52,10 @@ interface PageProps {
 // step — including one the organizer skipped — without losing anything
 // already entered.
 export default async function PlanAPartyPage({ searchParams }: PageProps) {
-  const { title, date, time, endTime, city, budget, needs, step, venueId, locName, locAddr, lat, lng, guests: guestsParam } =
-    await searchParams;
+  const {
+    title, date, time, endTime, city, budget, needs, step, venueId, locName, locAddr, lat, lng,
+    guests: guestsParam, inviteVendors: inviteVendorsParam,
+  } = await searchParams;
   const locale = await getLocale();
   const t = await getTranslations();
   const isRTL = locale === "ar";
@@ -72,6 +75,7 @@ export default async function PlanAPartyPage({ searchParams }: PageProps) {
   if (lat) allParams.lat = lat;
   if (lng) allParams.lng = lng;
   if (guestsParam) allParams.guests = guestsParam;
+  if (inviteVendorsParam) allParams.inviteVendors = inviteVendorsParam;
 
   function hrefFor(targetStep: WizardStepKey | "suppliers" | "guests" | "review" | "venue", overrides: Record<string, string | undefined> = {}) {
     const params = new URLSearchParams(allParams);
@@ -89,6 +93,19 @@ export default async function PlanAPartyPage({ searchParams }: PageProps) {
       const arr = JSON.parse(guestsParam);
       if (!Array.isArray(arr)) return [];
       return arr.filter((g): g is DraftGuest => g && typeof g.name === "string").slice(0, 300);
+    } catch {
+      return [];
+    }
+  })();
+
+  const parsedInviteVendors: SelectedVendor[] = (() => {
+    if (!inviteVendorsParam) return [];
+    try {
+      const arr = JSON.parse(inviteVendorsParam);
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(
+        (v): v is SelectedVendor => v && typeof v.vendorId === "string" && typeof v.category === "string"
+      ).slice(0, 100);
     } catch {
       return [];
     }
@@ -209,11 +226,14 @@ export default async function PlanAPartyPage({ searchParams }: PageProps) {
             city={city!}
             vendorResults={vendorResults}
             addableNeeds={addableNeeds}
+            initialSelection={parsedInviteVendors}
             buildHref={(newVendorKeys) => {
               const combined = wantsVenue ? [...newVendorKeys, "venue"] : newVendorKeys;
               return hrefFor("suppliers", { needs: combined.length > 0 ? combined.join(",") : undefined });
             }}
-            continueHref={hrefFor("guests")}
+            continueHref={(selection) =>
+              hrefFor("guests", { inviteVendors: selection.length > 0 ? JSON.stringify(selection) : undefined })
+            }
           />
         </div>
       </div>
@@ -287,6 +307,7 @@ export default async function PlanAPartyPage({ searchParams }: PageProps) {
               notes: notesParts.join(" · "),
             }}
             guests={parsedGuests}
+            inviteVendors={parsedInviteVendors}
             editHrefs={{
               occasion: hrefFor("occasion"),
               preferences: hrefFor("preferences"),
