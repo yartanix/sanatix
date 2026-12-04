@@ -59,7 +59,7 @@ export default function NewEventScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
-      <Text style={styles.subtle}>This creates a draft — publish it from the edit screen once it's ready.</Text>
+      <Text style={styles.subtle}>This creates a draft — publish it from the edit screen once it&apos;s ready.</Text>
 
       <Text style={label}>Title (English)</Text>
       <TextInput style={styles.input} placeholder="e.g. Riyadh Food Festival" placeholderTextColor={colors.inkFaint} value={titleEn} onChangeText={setTitleEn} />
