@@ -121,7 +121,10 @@ export default function InvitationsScreen() {
       data={invitations}
       keyExtractor={(i) => i.id}
       contentContainerStyle={{ padding: 20, gap: 12 }}
-      ListHeaderComponent={error ? <Text style={styles.errorText}>{error}</Text> : null}
+      // RN 0.88's FlatList no longer accepts `null` here (only
+      // ComponentType | ReactElement | undefined) — `undefined` renders
+      // nothing, same as `null` did.
+      ListHeaderComponent={error ? <Text style={styles.errorText}>{error}</Text> : undefined}
       ListEmptyComponent={
         <Text style={[styles.subtle, { textAlign: "center", marginTop: 60 }]}>No invitations yet</Text>
       }

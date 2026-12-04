@@ -23,6 +23,9 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     if (authLoading || !session) {
+      /* eslint-disable-next-line react-hooks/set-state-in-effect -- intentional
+         synchronous bail-out when there's no session to load a profile for;
+         see the identical pattern/rationale in src/lib/access.ts. */
       setLoading(false);
       return;
     }

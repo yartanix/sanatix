@@ -13,9 +13,8 @@ import {
 } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Plus, Share2, Trash2, Users as UsersIcon, RefreshCw, DoorOpen, BadgeCheck, MessageCircle, Search, X, MessagesSquare, CalendarPlus } from "lucide-react-native";
-import { supabase } from "@/lib/supabase";
+import { supabase, SITE_URL } from "@/lib/supabase";
 import { styles, colors } from "@/lib/styles";
-import { SITE_URL } from "@/lib/supabase";
 import { addEventToCalendar } from "@/lib/calendar";
 import type { DirectoryProfile, Party, PartyGuest, RsvpStatus } from "@/lib/types";
 

@@ -18,8 +18,14 @@ export function useAccessState(allowedRoles: string[]) {
   useEffect(() => {
     if (authLoading) return;
     if (!session) {
+      /* eslint-disable react-hooks/set-state-in-effect -- intentional
+         synchronous bail-out when there's no session to fetch a profile for;
+         this new (eslint-config-expo 58) rule flags it as a cascading-render
+         risk in general, but there's no render to cascade from here: it only
+         ever fires once per session change, not during normal rendering. */
       setProfile(null);
       setProfileLoading(false);
+      /* eslint-enable react-hooks/set-state-in-effect */
       return;
     }
     setProfileLoading(true);
