@@ -6,7 +6,7 @@ import { Link } from "@/i18n/routing";
 import { Search, CalendarDays, MapPin } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { EVENT_CATEGORIES, EVENT_CATEGORY_LABEL } from "@/lib/constants";
+import { EVENT_CATEGORIES, EVENT_CATEGORY_LABEL, sortCitiesRiyadhFirst } from "@/lib/constants";
 import { buildMetadata } from "@/lib/seo";
 
 interface PageProps {
@@ -62,7 +62,7 @@ export default async function EventsPage({ searchParams }: PageProps) {
     supabase.from("events").select("venue_city").eq("status", "published").gte("starts_at", new Date().toISOString()),
   ]);
 
-  const cities = Array.from(new Set((cityRows ?? []).map((r) => r.venue_city).filter(Boolean))).sort();
+  const cities = sortCitiesRiyadhFirst(Array.from(new Set((cityRows ?? []).map((r) => r.venue_city).filter(Boolean))));
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
   function buildHref(overrides: Record<string, string | undefined>) {

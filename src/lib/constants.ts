@@ -118,3 +118,16 @@ export const GCC_CITIES: SweepCity[] = [
 ];
 
 export const ALL_SWEEP_CITIES: SweepCity[] = [...KSA_CITIES, ...GCC_CITIES];
+
+// Sorts a list of distinct city names for a filter bar (/events, /vendors,
+// etc.): Riyadh always leads — it's the home market's capital and by far
+// the highest-volume city — with every other city alphabetical after it.
+// Matches by exact name (case-insensitive) rather than hardcoding one
+// casing, since city values come straight from user-entered venue_city/
+// vendor city columns, not a controlled enum.
+export function sortCitiesRiyadhFirst(cities: string[]): string[] {
+  const rest = cities.filter((c) => c.toLowerCase() !== "riyadh").sort();
+  return cities.some((c) => c.toLowerCase() === "riyadh")
+    ? [cities.find((c) => c.toLowerCase() === "riyadh")!, ...rest]
+    : rest;
+}
