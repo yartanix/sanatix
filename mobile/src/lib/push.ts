@@ -1,6 +1,12 @@
 import { Platform } from "react-native";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
+// Imported by name (rather than via the Notifications.* namespace) because
+// eslint-plugin-import's `import/namespace` rule can't see enum re-exports
+// that flow through expo-notifications' `export *` barrel — this is a
+// lint-resolution quirk only; tsc resolves Notifications.AndroidImportance
+// fine either way.
+import { AndroidImportance } from "expo-notifications";
 import Constants from "expo-constants";
 import { supabase } from "@/lib/supabase";
 import { Sentry } from "@/lib/sentry";
@@ -51,7 +57,7 @@ export async function registerForPushNotifications(userId: string): Promise<void
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
         name: "default",
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: AndroidImportance.DEFAULT,
       });
     }
 

@@ -1,4 +1,8 @@
-import * as Calendar from "expo-calendar";
+// expo-calendar 58 rewrote its top-level API to a class-based surface whose
+// old Async-suffixed functions throw at runtime if re-imported under the
+// package's new name — it still ships the pre-rewrite API byte-for-byte
+// under the "/legacy" subpath export, which is what every call below uses.
+import * as Calendar from "expo-calendar/legacy";
 import { Alert, Platform } from "react-native";
 
 // "Add to calendar" for native screens. There is no public API for Apple's
