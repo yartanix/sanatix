@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useRouter } from "@/i18n/routing";
 import { ArrowRight, Check } from "lucide-react";
@@ -23,28 +24,30 @@ export interface SelectedVendor {
 export default function PartySuppliersStep({
   isRTL,
   locale,
-  t,
   city,
   vendorResults,
   addableNeeds,
   initialSelection,
-  buildHref,
-  continueHref,
+  currentParams,
+  wantsVenue,
 }: {
   isRTL: boolean;
   locale: string;
-  t: (key: string) => string;
   city: string;
   vendorResults: { category: string; need: PartyNeed | undefined; vendors: Vendor[] }[];
   // Categories the organizer hasn't picked yet — offered as "add more".
   addableNeeds: PartyNeed[];
   initialSelection: SelectedVendor[];
-  // href for adding/removing one category from `needs` (current state untouched otherwise).
-  buildHref: (needs: string[]) => string;
-  // Builds the next-step href given the current vendor selection.
-  continueHref: (selection: SelectedVendor[]) => string;
+  // Every answer collected so far, carried through into whatever href this
+  // step builds. Plain data rather than a `buildHref`/`continueHref`
+  // function prop: this is a Client Component, and a Server Component
+  // (plan-a-party/page.tsx) can't pass it a closure — only serializable
+  // props cross that boundary, so the hrefs below are built here instead.
+  currentParams: Record<string, string>;
+  wantsVenue: boolean;
 }) {
   const router = useRouter();
+  const t = useTranslations();
   const currentKeys = vendorResults.map((v) => v.need?.key).filter((k): k is string => Boolean(k));
   const [selected, setSelected] = useState<Map<string, string>>(
     () => new Map(initialSelection.map((s) => [s.vendorId, s.category]))
@@ -54,6 +57,25 @@ export default function PartySuppliersStep({
     () => Array.from(selected.entries()).map(([vendorId, category]) => ({ vendorId, category })),
     [selected]
   );
+
+  // href for adding/removing one category from `needs` (current state untouched otherwise).
+  function buildHref(needs: string[]) {
+    const combined = wantsVenue ? [...needs, "venue"] : needs;
+    const params = new URLSearchParams(currentParams);
+    params.set("step", "suppliers");
+    if (combined.length > 0) params.set("needs", combined.join(","));
+    else params.delete("needs");
+    return `/plan-a-party?${params.toString()}`;
+  }
+
+  // Builds the next-step href given the current vendor selection.
+  function continueHref(selection: SelectedVendor[]) {
+    const params = new URLSearchParams(currentParams);
+    params.set("step", "guests");
+    if (selection.length > 0) params.set("inviteVendors", JSON.stringify(selection));
+    else params.delete("inviteVendors");
+    return `/plan-a-party?${params.toString()}`;
+  }
 
   function toggleVendor(vendorId: string, category: string) {
     setSelected((prev) => {
