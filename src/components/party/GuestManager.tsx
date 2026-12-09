@@ -290,13 +290,12 @@ export default function GuestManager({
 
       {guests.length === 0 ? (
         <div className="bg-white rounded-2xl border border-black/5 p-8 text-center text-sm text-brand-ink/45">
-          {isRTL ? "لم يتم إضافة أي ضيف بعد" : "No guests added yet"}
+          {isRTL ? "لم تضف أي ضيف بعد" : "No guests added yet"}
         </div>
       ) : (
         <>
           <p className="text-xs font-semibold text-brand-ink/45">
-            {isRTL ? `${yesCount} من ${guests.length} سيحضرgوn` : `${yesCount} of ${guests.length} going`}
-          </p>
+            {isRTL ? `${yesCount} من ${guests.length} سيحضرون` : `${yesCount} of ${guests.length} going`}          </p>
           <div className="space-y-2">
             {guests.map((guest) => {
               const label = STATUS_LABEL[guest.rsvp_status];
