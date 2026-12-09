@@ -295,7 +295,8 @@ export default function GuestManager({
       ) : (
         <>
           <p className="text-xs font-semibold text-brand-ink/45">
-            {isRTL ? `${yesCount} من ${guests.length} سيحضرون` : `${yesCount} of ${guests.length} going`}          </p>
+            {isRTL ? `${yesCount} من ${guests.length} سيحضرون` : `${yesCount} of ${guests.length} going`}
+          </p>
           <div className="space-y-2">
             {guests.map((guest) => {
               const label = STATUS_LABEL[guest.rsvp_status];
