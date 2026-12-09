@@ -12,6 +12,16 @@ export const rsvpSubmitSchema = z.object({
   customAnswer: z.string().max(500).optional(),
 });
 
+export const shareTokenSchema = z.string().uuid();
+
+export const shareRsvpSubmitSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  phone: z.string().max(40).optional(),
+  status: z.enum(["yes", "no", "maybe"]),
+  guestCount: z.number().int().min(1).max(20).optional(),
+  customAnswer: z.string().max(500).optional(),
+});
+
 export const bookingItemSchema = z.object({
   ticket_type_id: z.string().uuid(),
   quantity: z.number().int().min(1).max(10),
