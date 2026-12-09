@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { applyAffiliateTag, isAffiliateEligible } from "@/lib/monetization/affiliate-tags";
 
 // Logs an outbound click (currently: "get tickets" links to an external
 // ticket seller). This is intentionally write-only analytics — no auth
@@ -32,9 +33,23 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
+  // Affiliate monetization (no payment gateway required): the actual
+  // affiliate-id tagging happens client-side, synchronously, in
+  // OutboundLink (this request is fire-and-forget and the browser has
+  // already navigated by the time any response here comes back). This
+  // route only records whether the click *was* tagged — i.e. whether the
+  // destination is a partner we have an affiliate id configured for right
+  // now — so /admin/referrals can separate "clicks earning a commission
+  // today" from "clicks that would, once a deal exists."
+  const affiliateTagged =
+    kind === "event_ticket" &&
+    isAffiliateEligible(targetUrl) &&
+    applyAffiliateTag(targetUrl) !== targetUrl;
+
   const { error } = await supabase.from("outbound_clicks").insert({
     kind,
     target_url: targetUrl,
+    affiliate_tagged: affiliateTagged,
     event_id: eventId ?? null,
     venue_id: venueId ?? null,
     vendor_id: vendorId ?? null,
