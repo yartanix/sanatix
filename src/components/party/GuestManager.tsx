@@ -235,7 +235,7 @@ export default function GuestManager({
             <p className="text-xs text-brand-ink/50 mb-3 pe-6">
               {isRTL
                 ? "إضافة مستخدم تربطه بحسابه مباشرة وتسجّله كحاضر."
-                : "Adding someone here links their account directly and marks them as going."
+                : "Adding someone here links their account directly and marks them as going."}
             </p>
             <DirectoryBrowser
               initialProfiles={[]}
