@@ -235,6 +235,7 @@ export interface Party {
   entry_code: string | null;
   auto_send_channel: InviteChannel;
   door_pass_token: string;
+  share_token: string;
 }
 
 export interface PartyGuest {
@@ -261,6 +262,21 @@ export interface PartyGuest {
   user_id: string | null;
 }
 
+export interface PartySharePreview {
+  party_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string | null;
+  location_name: string | null;
+  location_address: string | null;
+  notes: string | null;
+  cover_image: string | null;
+  template_accent: string;
+  allow_plus_ones: boolean;
+  custom_question: string | null;
+  yes_count: number;
+}
+
 export interface RsvpDetails {
   party_id: string;
   title: string;
@@ -282,7 +298,7 @@ export interface RsvpDetails {
   checked_in_at: string | null;
 }
 
-// ─── Community messaging (migration 021) ────────────────────────────
+// ─── Community messaging (migration 021) ───────────────────────────
 
 /** A narrow, always-safe view over profiles for the open directory --
  * never carries phone, even though profiles itself is publicly readable. */

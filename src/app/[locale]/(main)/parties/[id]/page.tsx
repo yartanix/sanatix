@@ -6,6 +6,7 @@ import { CalendarDays, MapPin } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import GuestManager from "@/components/party/GuestManager";
 import PartyStats from "@/components/party/PartyStats";
+import ShareEventCard from "@/components/party/ShareEventCard";
 import DoorPassCard from "@/components/party/DoorPassCard";
 import PartyMembers from "@/components/party/PartyMembers";
 import { formatDateRange } from "@/lib/utils";
@@ -70,6 +71,11 @@ export default async function PartyDashboardPage({ params }: PageProps) {
         <div className="mt-8 space-y-6">
           <PartyStats guests={guests} isRTL={isRTL} />
           <PartyMembers partyId={typedParty.id} myId={user.id} members={members} isRTL={isRTL} />
+          <ShareEventCard
+            shareUrl={`${SITE_URL}${locale === "en" ? "/en" : ""}/invite/${typedParty.share_token}`}
+            partyTitle={typedParty.title}
+            isRTL={isRTL}
+          />
           <DoorPassCard
             doorPassUrl={`${SITE_URL}${locale === "en" ? "/en" : ""}/checkin/${typedParty.door_pass_token}`}
             partyTitle={typedParty.title}

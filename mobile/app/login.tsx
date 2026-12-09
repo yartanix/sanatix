@@ -75,6 +75,10 @@ export default function LoginScreen() {
           {loading ? <ActivityIndicator color={colors.midnight} /> : <Text style={styles.goldButtonText}>Log in</Text>}
         </Pressable>
 
+        <Pressable style={{ marginTop: 16, alignItems: "center" }} onPress={() => router.push("/forgot-password")}>
+          <Text style={{ color: colors.gold, fontSize: 13, fontWeight: "600" }}>Forgot password?</Text>
+        </Pressable>
+
         <Pressable style={{ marginTop: 20, alignItems: "center" }} onPress={() => router.push("/register")}>
           <Text style={{ color: colors.inkFaint, fontSize: 13 }}>
             Don&apos;t have an account? <Text style={{ color: colors.gold, fontWeight: "600" }}>Sign up</Text>
