@@ -49,6 +49,7 @@ export default function GuestManager({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [userPickerOpen, setUserPickerOpen] = useState(false);
   const [userPickError, setUserPickError] = useState<string | null>(null);
+  const [pickerNotice, setPickerNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setContactsSupported(typeof navigator !== "undefined" && !!navigator.contacts);
@@ -84,11 +85,27 @@ export default function GuestManager({
 
   async function handlePickFromContacts() {
     if (!navigator.contacts) return;
+    setPickerNotice(null);
     try {
       const selected = await navigator.contacts.select(["name", "tel"], { multiple: true });
+      // A contact can come back with an empty name array — no saved name,
+      // or the person untoggled "name" in the native sharing prompt — so
+      // fall back to the phone number rather than silently dropping them.
       const rows = selected
-        .map((c) => ({ name: c.name?.[0]?.trim() ?? "", phone: c.tel?.[0] }))
+        .map((c) => {
+          const contactName = c.name?.[0]?.trim();
+          const phone = c.tel?.[0]?.trim();
+          return { name: contactName || phone || "", phone };
+        })
         .filter((c) => c.name.length > 0);
+      if (selected.length > 0 && rows.length === 0) {
+        setPickerNotice(
+          isRTL
+            ? "تعذّر الحصول على اسم أو رقم هاتف من جهات الاتصال المحددة"
+            : "Couldn't get a name or phone number from the selected contact(s)"
+        );
+        return;
+      }
       await addGuests(rows);
     } catch {
       // User cancelled the picker — nothing to do.
@@ -218,7 +235,7 @@ export default function GuestManager({
             <p className="text-xs text-brand-ink/50 mb-3 pe-6">
               {isRTL
                 ? "إضافة مستخدم تربطه بحسابه مباشرة وتسجّله كحاضر."
-                : "Adding someone here links their account directly and marks them as going."}
+                : "Adding someone here links their account directly and marks them as going."
             </p>
             <DirectoryBrowser
               initialProfiles={[]}
@@ -239,6 +256,10 @@ export default function GuestManager({
             <Contact size={16} />
             {isRTL ? "اختر من جهات الاتصال" : "Pick from contacts"}
           </button>
+        )}
+
+        {pickerNotice && (
+          <p className="text-xs text-amber-600 -mt-1">{pickerNotice}</p>
         )}
 
         <form onSubmit={handleManualAdd} className="flex flex-col sm:flex-row gap-2">
@@ -269,12 +290,12 @@ export default function GuestManager({
 
       {guests.length === 0 ? (
         <div className="bg-white rounded-2xl border border-black/5 p-8 text-center text-sm text-brand-ink/45">
-          {isRTL ? "لم تضف أي ضيف بعد" : "No guests added yet"}
+          {isRTL ? "لم يتم إضافة أي ضيف بعد" : "No guests added yet"}
         </div>
       ) : (
         <>
           <p className="text-xs font-semibold text-brand-ink/45">
-            {isRTL ? `${yesCount} من ${guests.length} سيحضرون` : `${yesCount} of ${guests.length} going`}
+            {isRTL ? `${yesCount} من ${guests.length} سيحضرgوn` : `${yesCount} of ${guests.length} going`}
           </p>
           <div className="space-y-2">
             {guests.map((guest) => {
