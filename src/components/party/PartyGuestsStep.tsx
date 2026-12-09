@@ -43,6 +43,7 @@ export default function PartyGuestsStep({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [contactsSupported, setContactsSupported] = useState(false);
+  const [pickerNotice, setPickerNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setContactsSupported(typeof navigator !== "undefined" && !!navigator.contacts);
@@ -62,9 +63,30 @@ export default function PartyGuestsStep({
 
   async function handlePickFromContacts() {
     if (!navigator.contacts) return;
+    setPickerNotice(null);
     try {
       const selected = await navigator.contacts.select(["name", "tel"], { multiple: true });
-      selected.forEach((c) => addGuest({ name: c.name?.[0]?.trim() ?? "", phone: c.tel?.[0] }));
+      // A contact can come back with an empty name array — no saved name,
+      // or the person untoggled "name" in the native sharing prompt — so
+      // fall back to the phone number rather than silently dropping them.
+      let added = 0;
+      selected.forEach((c) => {
+        const name = c.name?.[0]?.trim();
+        const phone = c.tel?.[0]?.trim();
+        const guestName = name || phone;
+        if (!guestName) return;
+        addGuest({ name: guestName, phone });
+        added += 1;
+      });
+      if (selected.length === 0) {
+        // User picked zero contacts — not an error, nothing to say.
+      } else if (added === 0) {
+        setPickerNotice(
+          isRTL
+            ? "تعذّر الحصول على اسم أو رقم هاتف من جهات الاتصال المحددة"
+            : "Couldn't get a name or phone number from the selected contact(s)"
+        );
+      }
     } catch {
       // User cancelled the picker — nothing to do.
     }
@@ -106,6 +128,10 @@ export default function PartyGuestsStep({
             <Contact size={16} />
             {isRTL ? "اختر من جهات الاتصال" : "Get from my contacts"}
           </button>
+        )}
+
+        {pickerNotice && (
+          <p className="text-xs text-amber-600 -mt-1">{pickerNotice}</p>
         )}
 
         <form onSubmit={handleManualAdd} className="flex flex-col sm:flex-row gap-2">
