@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getLocale } from "next-intl/server";
 import { SITE_URL } from "@/lib/constants";
@@ -15,6 +14,16 @@ import "@/styles/globals.css";
  * code change needed, just click "Verify" on the AdSense site page after.
  * (Ad placement/Auto ads is a separate, later step once the account is
  * approved — this alone doesn't yet show any ad.)
+ *
+ * Deliberately a plain <script> tag below, NOT next/script: next/script's
+ * strategy="beforeInteractive" only emits a <link rel="preload"> in the
+ * actual server-rendered HTML and injects the real <script> element later,
+ * via Next's own runtime bootstrap — so the literal tag Google's
+ * site-verification step scans the HTML source for is never there (this
+ * was tried first and failed verification for exactly that reason,
+ * confirmed by fetching the live page's raw HTML). A plain <script> in a
+ * Server Component's JSX renders as literal static HTML, which is what
+ * "paste this code between <head></head>" needs.
  */
 const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 
@@ -61,11 +70,12 @@ export default async function RootLayout({
           rel="stylesheet"
         />
         {ADSENSE_CLIENT_ID && (
-          <Script
+          // eslint-disable-next-line @next/next/no-sync-scripts -- literal
+          // static <script> on purpose; see comment above ADSENSE_CLIENT_ID.
+          <script
             async
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
             crossOrigin="anonymous"
-            strategy="beforeInteractive"
           />
         )}
       </head>
