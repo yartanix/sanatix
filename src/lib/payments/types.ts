@@ -44,6 +44,18 @@ export interface ChargeRequest {
   customerEmail?: string;
   customerFirstName?: string;
   customerLastName?: string;
+  /**
+   * Merchant-assigned customer identifier. Required by LiteProvider
+   * specifically whenever a `customer` object is sent at all: Lite's
+   * `CheckoutCustomer` schema makes `id` required (min 3, max 36 chars)
+   * the moment any customer field (e.g. email) is included — confirmed
+   * against https://docs.lite.sa/api-reference/hosted-checkout/create-a-checkout-session
+   * after a live request without it failed with
+   * `VALIDATION/INVALID_FIELD_VALUE` on `customer.id`. Pass the app's own
+   * user id (a UUID — comfortably within 3–36 chars); Lite does not
+   * require this to come from a separate customer-creation call.
+   */
+  customerId?: string;
   /** Where the payer lands after paying/cancelling, for providers with a hosted/redirect flow. Required by LiteProvider specifically. */
   successUrl?: string;
   failureUrl?: string;

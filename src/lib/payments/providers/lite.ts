@@ -103,10 +103,20 @@ export class LiteProvider implements PaymentProvider {
       throw new Error("LiteProvider.createCharge: successUrl and failureUrl are required (Lite's checkout-sessions API rejects a request without https redirect_urls).");
     }
 
+    if (!req.customerId || req.customerId.length < 3) {
+      // Lite's CheckoutCustomer schema makes `id` required (min 3 chars)
+      // the moment a `customer` object is sent at all — confirmed live
+      // (a request without it failed with
+      // VALIDATION/INVALID_FIELD_VALUE on customer.id). Fail fast with a
+      // clear message instead of letting Lite's 400 surface instead.
+      throw new Error("LiteProvider.createCharge: customerId is required (must be >= 3 chars) — Lite rejects a checkout session whose customer object has no id.");
+    }
+
     const body = {
       amount: toMinorUnits(req.amount, req.currency),
       currency: req.currency,
       customer: {
+        id: req.customerId,
         email: req.customerEmail,
         first_name: req.customerFirstName,
         last_name: req.customerLastName,
