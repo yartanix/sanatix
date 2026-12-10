@@ -31,6 +31,12 @@ export interface SendResult {
   ok: boolean;
   skipped?: boolean; // true when the provider isn't configured — not an error
   error?: string;
+  // Meta's Cloud API message id ("wamid"), present on a successful
+  // WhatsApp send only. Persist this on the guest/recipient row —
+  // it's how the inbound webhook (api/webhooks/whatsapp/route.ts)
+  // correlates a later quick-reply button tap back to this specific
+  // send, via the `context.id` field on the reply (migration 040).
+  messageId?: string;
 }
 
 function isConfigured(channel: MessageChannel): boolean {
@@ -90,7 +96,11 @@ export async function sendWhatsAppTemplate(
       console.error("[messaging] WhatsApp send failed:", res.status, body);
       return { ok: false, error: `whatsapp_http_${res.status}` };
     }
-    return { ok: true };
+
+    // Cloud API's success body shape: { messages: [{ id: "wamid.XXX" }], ... }
+    const json = await res.json().catch(() => null);
+    const messageId: string | undefined = json?.messages?.[0]?.id;
+    return { ok: true, messageId };
   } catch (err) {
     console.error("[messaging] WhatsApp send threw:", err);
     return { ok: false, error: "whatsapp_exception" };
@@ -161,9 +171,20 @@ export async function sendPartyInvite(opts: {
   const { channel, phone, guestName, partyTitle, whenText, rsvpUrl, kind } = opts;
 
   if (channel === "whatsapp") {
+    // Prefers an interactive (quick-reply Yes/No/Maybe buttons) template
+    // once one exists and is approved in Meta Business Manager — a
+    // business/template-approval step, not something this code can do.
+    // Until WHATSAPP_TEMPLATE_INVITE_INTERACTIVE is set, this falls back
+    // to the existing plain-text template with no behavior change.
+    // Reminders intentionally keep using the plain template even once
+    // the interactive one exists: re-prompting "Yes/No/Maybe" on every
+    // reminder would let a guest flip their answer by accident days
+    // after they already responded once.
     const templateName =
       kind === "invite"
-        ? process.env.WHATSAPP_TEMPLATE_INVITE || "sanatix_party_invite"
+        ? process.env.WHATSAPP_TEMPLATE_INVITE_INTERACTIVE ||
+          process.env.WHATSAPP_TEMPLATE_INVITE ||
+          "sanatix_party_invite"
         : process.env.WHATSAPP_TEMPLATE_REMINDER || "sanatix_party_reminder";
     return sendWhatsAppTemplate(phone, templateName, [guestName, partyTitle, whenText, rsvpUrl]);
   }

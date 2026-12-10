@@ -101,6 +101,13 @@ async function sendInvitesBestEffort(
       .update({
         invite_status: result.ok ? "sent" : "failed",
         invite_sent_at: result.ok ? new Date().toISOString() : null,
+        // Persists the Cloud API message id so a later quick-reply
+        // button tap can be correlated back to this guest by the
+        // inbound webhook (migration 040, api/webhooks/whatsapp).
+        // Undefined for SMS sends and for WhatsApp sends before a
+        // template is configured — the column stays null, same as
+        // today, no behavior change until Phase 1 is actually live.
+        whatsapp_message_id: result.messageId ?? null,
       })
       .eq("id", guest.id);
   }
