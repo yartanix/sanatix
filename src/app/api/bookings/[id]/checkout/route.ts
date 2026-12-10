@@ -51,6 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // a new session, not get treated as a duplicate of the first.
       idempotencyKey: randomUUID(),
       customerEmail: user.email ?? undefined,
+      customerId: user.id,
       successUrl: `${SITE_URL}/${locale}/bookings/${booking.id}/confirm`,
       failureUrl: `${SITE_URL}/${locale}/bookings/${booking.id}/confirm`,
     });
