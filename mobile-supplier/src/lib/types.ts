@@ -113,6 +113,39 @@ export interface Review {
   profiles?: { full_name: string | null } | null;
 }
 
+// Mirrors the web app's community/chat tables (migration 021) and the
+// equivalent types in the attendee/host app's lib/types.ts — same rows,
+// same RPCs (search_directory, start_or_get_dm, send_message, etc.),
+// just a second copy since each Expo project is standalone.
+export interface DirectoryProfile {
+  id: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  city: string | null;
+  role: Profile["role"];
+  created_at: string;
+}
+
+export type ConversationKind = "dm" | "event_group" | "party_group";
+
+export interface Conversation {
+  id: string;
+  kind: ConversationKind;
+  source_id: string | null;
+  dm_user_a: string | null;
+  dm_user_b: string | null;
+  created_at: string;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  body: string | null;
+  image_path: string | null;
+  created_at: string;
+}
+
 // Mirrors the web app's `notifications` table (migration 026) — same
 // row shape there and here, since both read/write the same table.
 export interface NotificationRow {
