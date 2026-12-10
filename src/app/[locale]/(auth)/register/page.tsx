@@ -9,6 +9,7 @@ import AuthShell, { authInputClass, authLabelClass, authSubmitClass } from "@/co
 import FormStatus from "@/components/auth/FormStatus";
 import GoogleButton from "@/components/auth/GoogleButton";
 import PasswordField from "@/components/auth/PasswordField";
+import { trackSnapEvent } from "@/lib/social/snap-pixel";
 
 type Role = "customer" | "organizer" | "supplier";
 
@@ -64,6 +65,8 @@ export default function RegisterPage() {
       setLoading(false);
       return;
     }
+
+    trackSnapEvent("SIGN_UP", { sign_up_method: "email" });
 
     if (next && redirectTo !== "/dashboard") {
       window.location.assign(redirectTo);
