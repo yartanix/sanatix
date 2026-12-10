@@ -50,6 +50,23 @@ export interface TicketType {
   status: TicketStatus;
 }
 
+// A booking row as the booking's own owner sees it (schema.sql) — the
+// attendee-facing counterpart to `Attendee`, which is the organizer's
+// view of the same table joined with the attendee's profile.
+export interface Booking {
+  id: string;
+  user_id: string;
+  ticket_type_id: string;
+  event_id: string;
+  quantity: number;
+  total_amount: number;
+  currency: string;
+  status: BookingStatus;
+  qr_code: string | null;
+  payment_ref: string | null;
+  created_at: string;
+}
+
 export interface Attendee {
   id: string;
   quantity: number;
@@ -119,7 +136,7 @@ export interface PartyGuest {
   user_id: string | null;
 }
 
-// ─── Community messaging (web migration 021/023) ─────────────────────
+// ─── Community messaging (web migration 021/023) ────────────────────
 
 export interface DirectoryProfile {
   id: string;

@@ -1,7 +1,7 @@
-import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { getPaymentProvider, PaymentProviderNotConfiguredError } from "@/lib/payments";
+import { getAuthedClient } from "@/lib/supabase/apiAuth";
 import { SITE_URL } from "@/lib/constants";
 
 /**
@@ -18,8 +18,9 @@ import { SITE_URL } from "@/lib/constants";
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id: bookingId } = await params;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Accepts either the web app's cookie session or the mobile app's
+  // `Authorization: Bearer <access_token>` header — see apiAuth.ts.
+  const { supabase, user } = await getAuthedClient(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { data: booking } = await supabase
