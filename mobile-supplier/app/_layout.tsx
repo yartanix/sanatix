@@ -17,6 +17,7 @@ function RootLayout() {
         <Stack.Screen name="register" options={{ title: "Register", headerShown: false, presentation: "modal" }} />
         <Stack.Screen name="forgot-password" options={{ title: "Reset password", headerShown: false, presentation: "modal" }} />
         <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
+        <Stack.Screen name="community/chat/[id]" options={{ headerShown: false }} />
       </Stack>
     </AuthProvider>
   );
