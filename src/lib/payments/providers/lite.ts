@@ -136,8 +136,23 @@ export class LiteProvider implements PaymentProvider {
     });
 
     if (!response.ok) {
-      const errorBody = (await response.json().catch(() => null)) as LiteErrorResponse | null;
+      const rawText = await response.text().catch(() => "");
+      let errorBody: LiteErrorResponse | null = null;
+      try {
+        errorBody = rawText ? (JSON.parse(rawText) as LiteErrorResponse) : null;
+      } catch {
+        errorBody = null;
+      }
       const detail = errorBody?.reason ?? errorBody?.error ?? errorBody?.message ?? `HTTP ${response.status}`;
+      // Log the raw body server-side (visible in Vercel's runtime logs) so a
+      // rejection we haven't seen the shape of before isn't swallowed down
+      // to a bare "HTTP 400" — Lite's error envelope isn't fully documented,
+      // so this is the fastest way to actually see why a request failed.
+      console.error("Lite checkout-session creation failed", {
+        status: response.status,
+        rawBody: rawText,
+        requestBody: body,
+      });
       throw new Error(`Lite checkout-session creation failed: ${detail}`);
     }
 
