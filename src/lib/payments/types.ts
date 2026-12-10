@@ -1,17 +1,23 @@
 /**
  * Provider-agnostic payment abstraction.
  *
- * Status (Nov 2026): no payment provider is live. Bookings and campaign
- * contributions currently only ever reach `status: 'pending'` /
- * `payment_ref: null` — nothing in the app charges a card yet. This file
- * defines the shape any provider (Lite, or a future fallback) must
- * implement, so the booking/contribution flows can be wired to a real
- * charge without re-designing them later.
+ * Status (Dec 2026): Lite (lite.sa) sandbox access is live — a sandbox
+ * API key (LITE_API_KEY, `sk_sandbox_...`) now exists and
+ * providers/lite.ts's createCharge() makes a real call to Lite's hosted
+ * checkout-session API (https://docs.lite.sa/guides/hosted-checkout-page).
+ * refund()/createPayout() are still stubs: Lite's docs didn't show their
+ * exact endpoint/field shape with enough confidence to implement without
+ * guessing, and a wrong refund call is a real-money-safety issue, not
+ * something to guess at the way the AdSense script bug got guessed wrong
+ * once already this project — see those methods' comments.
  *
- * Lite (lite.sa) is the provider being pursued — see the Nov 5 outreach
- * to Mohamed at Lite requesting sandbox access for ticket purchases,
- * vendor payouts, and refunds. `providers/lite.ts` is a stub against this
- * interface; it throws until real sandbox credentials are configured.
+ * One more manual step still blocks an actual end-to-end test payment:
+ * the sandbox account has no payment connector yet (Routing → Connectors
+ * is empty; Lite's dashboard only offers CyberSource/MPGS, both of which
+ * need either real gateway test credentials or an email to
+ * support@lite.sa asking for one to be provisioned). Checkout *session
+ * creation* (this file) doesn't need that — only actually completing a
+ * card payment against the hosted checkout page does.
  *
  * Deliberately NOT included here: a payment-provider-specific concept of
  * "card", "wallet", etc. Everything is expressed in terms of the three
@@ -34,6 +40,13 @@ export interface ChargeRequest {
   description: string;
   /** For idempotency: calling createCharge twice with the same key must not double-charge. */
   idempotencyKey: string;
+  /** Needed by hosted-checkout providers (Lite) — optional since not every provider requires it. */
+  customerEmail?: string;
+  customerFirstName?: string;
+  customerLastName?: string;
+  /** Where the payer lands after paying/cancelling, for providers with a hosted/redirect flow. Required by LiteProvider specifically. */
+  successUrl?: string;
+  failureUrl?: string;
 }
 
 export interface ChargeResult {
