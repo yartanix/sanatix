@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getLocale } from "next-intl/server";
 import { SITE_URL } from "@/lib/constants";
+import { MEDIANET_CID, MEDIANET_VERSION_ID } from "@/lib/monetization/medianet";
 import "@/styles/globals.css";
 
 /**
@@ -77,6 +78,24 @@ export default async function RootLayout({
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
             crossOrigin="anonymous"
           />
+        )}
+        {/*
+         * Media.net "head tag" — see @/lib/monetization/medianet for the
+         * full explanation. Two plain <script> tags, not next/script: the
+         * first must run and set up window._mNHandle.queue BEFORE any
+         * MediaNetAdSlot's effect runs and pushes a loadTag() call onto
+         * it, and next/script's async client-side injection doesn't
+         * reliably guarantee that ordering (the same reason AdSense above
+         * uses a plain tag, though there it was about static-HTML
+         * verification rather than load order).
+         */}
+        {MEDIANET_CID && MEDIANET_VERSION_ID && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-sync-scripts -- must run before any MediaNetAdSlot mounts; see comment above. */}
+            <script>{`window._mNHandle = window._mNHandle || {}; window._mNHandle.queue = window._mNHandle.queue || []; medianet_versionId = ${JSON.stringify(MEDIANET_VERSION_ID)};`}</script>
+            {/* eslint-disable-next-line @next/next/no-sync-scripts -- see comment above ADSENSE_CLIENT_ID; same reasoning applies here. */}
+            <script async src={`https://contextual.media.net/dmedianet.js?cid=${MEDIANET_CID}`} />
+          </>
         )}
       </head>
       <body className="bg-brand-warm-white text-brand-midnight antialiased">

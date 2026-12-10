@@ -7,6 +7,8 @@ import Navbar from "@/components/layout/Navbar";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { EVENT_CATEGORIES, EVENT_CATEGORY_LABEL } from "@/lib/constants";
 import { buildMetadata } from "@/lib/seo";
+import MediaNetAdSlot from "@/components/common/MediaNetAdSlot";
+import { MEDIANET_HOME_BANNER_AD_ID } from "@/lib/monetization/medianet";
 
 const QUICK_CATEGORIES = EVENT_CATEGORIES.slice(0, 4);
 
@@ -221,6 +223,24 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+
+      {/*
+       * Media.net banner — after all real content, never between the
+       * hero/search and the primary CTAs, and nowhere near the ticket
+       * links above. Renders nothing until NEXT_PUBLIC_MEDIANET_HOME_BANNER_AD_ID
+       * is set to a real ad-unit id from the Media.net dashboard (see
+       * @/lib/monetization/medianet) — safe to ship ahead of approval.
+       */}
+      {MEDIANET_HOME_BANNER_AD_ID && (
+        <section className="px-6 pb-16">
+          <div className="max-w-6xl mx-auto flex flex-col items-center gap-2">
+            <span className="text-[10px] font-semibold tracking-wide text-brand-ink/30 uppercase">
+              {isRTL ? "إعلان" : "Advertisement"}
+            </span>
+            <MediaNetAdSlot adId={MEDIANET_HOME_BANNER_AD_ID} size="728x90" />
+          </div>
+        </section>
+      )}
 
     </main>
   );
