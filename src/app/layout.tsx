@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getLocale } from "next-intl/server";
 import { SITE_URL } from "@/lib/constants";
 import { MEDIANET_CID, MEDIANET_VERSION_ID } from "@/lib/monetization/medianet";
+import { SNAP_PIXEL_ID } from "@/lib/social/snap-pixel";
 import "@/styles/globals.css";
 
 /**
@@ -96,6 +97,25 @@ export default async function RootLayout({
             {/* eslint-disable-next-line @next/next/no-sync-scripts -- see comment above ADSENSE_CLIENT_ID; same reasoning applies here. */}
             <script async src={`https://contextual.media.net/dmedianet.js?cid=${MEDIANET_CID}`} />
           </>
+        )}
+        {/*
+         * Snap Pixel — see @/lib/social/snap-pixel for the full picture
+         * (what this does, and the Snapchat integrations deliberately
+         * not built yet and why). Plain <script>, same reasoning as
+         * AdSense/Media.net above: a literal static tag, not next/script's
+         * deferred client-side injection, and PAGE_VIEW must fire as soon
+         * as the loader itself runs, matching Snap's own install snippet.
+         */}
+        {SNAP_PIXEL_ID && (
+          // eslint-disable-next-line @next/next/no-sync-scripts -- see comment above.
+          <script>{`
+            (function(e,t,n){if(e.snaptr)return;var a=e.snaptr=function(){a.handleRequest?a.handleRequest.apply(a,arguments):a.queue.push(arguments)};
+            a.queue=[];var s='script';var r=t.createElement(s);r.async=!0;r.src=n;
+            var u=t.getElementsByTagName(s)[0];u.parentNode.insertBefore(r,u);})(window,document,
+            'https://sc-static.net/scevent.min.js');
+            snaptr('init', ${JSON.stringify(SNAP_PIXEL_ID)});
+            snaptr('track', 'PAGE_VIEW');
+          `}</script>
         )}
       </head>
       <body className="bg-brand-warm-white text-brand-midnight antialiased">
