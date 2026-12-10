@@ -149,3 +149,15 @@ export interface Message {
   image_path: string | null;
   created_at: string;
 }
+
+// Mirrors the web app's `notifications` table (migration 026) — same
+// row shape there and here, since both read/write the same table.
+export interface NotificationRow {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+}

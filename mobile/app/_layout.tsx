@@ -24,6 +24,7 @@ function RootLayout() {
         <Stack.Screen name="events/[id]/attendees" options={{ title: "Attendees" }} />
         <Stack.Screen name="campaigns/new" options={{ title: "New Campaign" }} />
         <Stack.Screen name="campaigns/[id]" options={{ title: "Campaign" }} />
+        <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
       </Stack>
     </AuthProvider>
   );

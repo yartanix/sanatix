@@ -112,3 +112,15 @@ export interface Review {
   vendor_response_at: string | null;
   profiles?: { full_name: string | null } | null;
 }
+
+// Mirrors the web app's `notifications` table (migration 026) — same
+// row shape there and here, since both read/write the same table.
+export interface NotificationRow {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+}

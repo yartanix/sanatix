@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { PartyPopper, CalendarDays, HeartHandshake, Settings as SettingsIcon, Users } from "lucide-react-native";
 import { colors } from "@/lib/styles";
+import NotificationBell from "@/components/NotificationBell";
 
 // The persistent bottom-tab shell for the unified app. Parties and
 // Settings are open to every signed-in account regardless of role
@@ -16,6 +17,11 @@ export default function TabsLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.midnight },
         headerTintColor: colors.warmWhite,
+        // Every tab's header gets the same bell + unread badge the web
+        // navbar has (migration 026's notifications feed) — this is the
+        // one persistent place in a tab-based shell that's always
+        // visible, mirroring where the web navbar keeps it.
+        headerRight: () => <NotificationBell />,
         tabBarActiveTintColor: colors.gold,
         tabBarInactiveTintColor: colors.inkFaint,
         tabBarStyle: { backgroundColor: colors.cardBg, borderTopColor: colors.border },

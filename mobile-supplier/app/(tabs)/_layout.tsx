@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { LayoutDashboard, Mail, CalendarCheck, MessageSquare, Star, Store } from "lucide-react-native";
 import { colors } from "@/lib/styles";
+import NotificationBell from "@/components/NotificationBell";
 
 // The persistent bottom-tab shell IS the app's main screen now — it
 // mounts immediately on launch regardless of auth state (see each
@@ -12,6 +13,11 @@ export default function TabsLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.midnight },
         headerTintColor: colors.warmWhite,
+        // Every tab's header gets the same bell + unread badge the web
+        // navbar has (migration 026's notifications feed) — this is the
+        // one persistent place in a tab-based shell that's always
+        // visible, mirroring where the web navbar keeps it.
+        headerRight: () => <NotificationBell />,
         tabBarActiveTintColor: colors.gold,
         tabBarInactiveTintColor: colors.inkFaint,
         tabBarStyle: { backgroundColor: colors.cardBg, borderTopColor: colors.border },
