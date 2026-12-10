@@ -10,6 +10,7 @@ import ReviewForm from "@/components/events/ReviewForm";
 import EventActions from "@/components/events/EventActions";
 import EventAttendees from "@/components/events/EventAttendees";
 import OutboundLink from "@/components/common/OutboundLink";
+import SnapEventTracker from "@/components/analytics/SnapEventTracker";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { EVENT_CATEGORY_LABEL, SITE_URL } from "@/lib/constants";
 import { buildMetadata, trimDescription, jsonLd } from "@/lib/seo";
@@ -162,6 +163,10 @@ export default async function EventPage({ params }: EventPageProps) {
   return (
     <div className="min-h-screen bg-brand-warm-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={eventSchema} />
+      <SnapEventTracker
+        event="VIEW_CONTENT"
+        params={{ content_ids: [event.id], content_category: event.category, currency: event.ticket_types?.[0]?.currency ?? "SAR" }}
+      />
       <Navbar />
 
       {/* Cover image */}

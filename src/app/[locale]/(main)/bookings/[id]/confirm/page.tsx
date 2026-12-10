@@ -6,6 +6,7 @@ import Navbar from "@/components/layout/Navbar";
 import { Link } from "@/i18n/routing";
 import ShareButton from "@/components/bookings/ShareButton";
 import PayNowButton from "@/components/bookings/PayNowButton";
+import SnapEventTracker from "@/components/analytics/SnapEventTracker";
 import { formatDateTime, formatCurrency } from "@/lib/utils";
 import QRCode from "qrcode";
 
@@ -47,6 +48,19 @@ export default async function BookingConfirmPage({ params }: ConfirmPageProps) {
 
   return (
     <div className="min-h-screen bg-brand-warm-white">
+      {booking.status === "confirmed" && (
+        <SnapEventTracker
+          event="PURCHASE"
+          params={{
+            content_ids: [booking.event_id],
+            num_items: booking.quantity,
+            price: booking.total_amount,
+            currency: booking.currency,
+            transaction_id: booking.id,
+          }}
+          dedupeKey={booking.id}
+        />
+      )}
       <Navbar />
 
       <div className="max-w-lg mx-auto px-6 py-12">
