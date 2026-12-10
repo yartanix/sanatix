@@ -21,6 +21,7 @@ function RootLayout() {
         <Stack.Screen name="parties/[id]/pick-contacts" options={{ title: "Pick Guests", presentation: "modal" }} />
         <Stack.Screen name="rsvp/[token]" options={{ title: "RSVP" }} />
         <Stack.Screen name="invite/[token]" options={{ title: "You're invited" }} />
+        <Stack.Screen name="community/chat/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="events/new" options={{ title: "New Event" }} />
         <Stack.Screen name="events/[id]/index" options={{ title: "Edit Event" }} />
         <Stack.Screen name="events/[id]/attendees" options={{ title: "Attendees" }} />
