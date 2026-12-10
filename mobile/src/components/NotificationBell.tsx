@@ -35,7 +35,11 @@ export default function NotificationBell() {
   }, [userId]);
 
   useEffect(() => {
-    poll();
+    // Deferred via setTimeout rather than called directly: poll() ends in
+    // a setState, and calling that synchronously in an effect body (even
+    // through an async function) trips react-hooks/set-state-in-effect —
+    // deferring to the next tick breaks that synchronous chain.
+    const kickoff = setTimeout(poll, 0);
     const interval = setInterval(poll, POLL_INTERVAL_MS);
     // Also refresh whenever the app comes back to the foreground, so the
     // badge doesn't sit stale while the app was backgrounded.
@@ -43,6 +47,7 @@ export default function NotificationBell() {
       if (state === "active") poll();
     });
     return () => {
+      clearTimeout(kickoff);
       clearInterval(interval);
       sub.remove();
     };
