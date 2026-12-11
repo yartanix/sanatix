@@ -58,6 +58,16 @@
       "exclude": [
         "@sentry/react-native"
       ]
+    },
+    "install": {
+      "exclude": [
+        "expo",
+        "expo-router",
+        "expo-secure-store",
+        "expo-status-bar",
+        "react-native",
+        "react-native-screens"
+      ]
     }
   }
 }
