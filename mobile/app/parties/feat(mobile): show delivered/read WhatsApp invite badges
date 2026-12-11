@@ -374,7 +374,15 @@ export default function PartyDetailScreen() {
                       <MessageCircle size={10} color={colors.inkFaint} />
                       <Text style={[styles.subtle, { fontSize: 10 }]}>
                         {item.invite_channel === "whatsapp" ? "WhatsApp" : "SMS"}
-                        {item.invite_status === "sent" ? " sent" : item.invite_status === "failed" ? " failed" : ""}
+                        {item.invite_status === "sent"
+                          ? " sent"
+                          : item.invite_status === "delivered"
+                            ? " delivered"
+                            : item.invite_status === "read"
+                              ? " read"
+                              : item.invite_status === "failed"
+                                ? " failed"
+                                : ""}
                       </Text>
                     </View>
                   )}
