@@ -203,7 +203,7 @@ export interface Contribution {
 export type RsvpStatus = "pending" | "yes" | "no" | "maybe";
 
 export type InviteChannel = "none" | "whatsapp" | "sms";
-export type InviteStatus = "pending" | "sent" | "failed";
+export type InviteStatus = "pending" | "sent" | "delivered" | "read" | "failed";
 
 export interface InvitationTemplate {
   id: string;
@@ -298,7 +298,7 @@ export interface RsvpDetails {
   checked_in_at: string | null;
 }
 
-// ─── Community messaging (migration 021) ───────────────────────────
+// ─── Community messaging (migration 021) ──────────────────────────
 
 /** A narrow, always-safe view over profiles for the open directory --
  * never carries phone, even though profiles itself is publicly readable. */

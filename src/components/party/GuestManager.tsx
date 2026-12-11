@@ -20,7 +20,7 @@ declare global {
 }
 
 const STATUS_LABEL: Record<RsvpStatus, { en: string; ar: string; className: string }> = {
-  pending: { en: "Pending", ar: "بانتظار الرد", className: "bg-black/5 text-brand-ink/50" },
+  pending: { en: "Pending", ar: "بانȭظار الرد", className: "bg-black/5 text-brand-ink/50" },
   yes: { en: "Going", ar: "سيحضر", className: "bg-emerald-50 text-emerald-700" },
   maybe: { en: "Maybe", ar: "ربما", className: "bg-amber-50 text-amber-700" },
   no: { en: "Can't go", ar: "لن يحضر", className: "bg-rose-50 text-rose-700" },
@@ -315,16 +315,22 @@ export default function GuestManager({
                       {guest.invite_channel !== "none" && (
                         <span
                           className={`inline-flex items-center gap-1 text-[11px] font-semibold rounded-full px-2 py-0.5 ${
-                            guest.invite_status === "sent"
-                              ? "bg-sky-50 text-sky-700"
-                              : guest.invite_status === "failed"
-                                ? "bg-rose-50 text-rose-700"
-                                : "bg-black/5 text-brand-ink/45"
+                            guest.invite_status === "read"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : guest.invite_status === "delivered"
+                                ? "bg-indigo-50 text-indigo-700"
+                                : guest.invite_status === "sent"
+                                  ? "bg-sky-50 text-sky-700"
+                                  : guest.invite_status === "failed"
+                                    ? "bg-rose-50 text-rose-700"
+                                    : "bg-black/5 text-brand-ink/45"
                           }`}
                         >
                           <MessageCircle size={10} />
                           {guest.invite_channel === "whatsapp" ? "WhatsApp" : "SMS"}
                           {guest.invite_status === "sent" ? (isRTL ? " · أُرسلت" : " · sent") : ""}
+                          {guest.invite_status === "delivered" ? (isRTL ? " · وصلت" : " · delivered") : ""}
+                          {guest.invite_status === "read" ? (isRTL ? " · قُرئت" : " · read") : ""}
                           {guest.invite_status === "failed" ? (isRTL ? " · فشلت" : " · failed") : ""}
                         </span>
                       )}
