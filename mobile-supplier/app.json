@@ -53,9 +53,9 @@
         {
          "android": {
   "kotlinVersion": "1.9.25",
-  "compileSdkVersion": 36,
-  "targetSdkVersion": 36,
-  "buildToolsVersion": "36.0.0"
+  "compileSdkVersion": 37,
+  "targetSdkVersion": 37,
+  "buildToolsVersion": "37.0.0"
 },
           "ios": {
             "deploymentTarget": "16.4"
