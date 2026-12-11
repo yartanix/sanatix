@@ -3,17 +3,21 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getLocale } from "next-intl/server";
 import { SITE_URL } from "@/lib/constants";
 import { MEDIANET_CID, MEDIANET_VERSION_ID } from "@/lib/monetization/medianet";
+import { ADSENSE_CLIENT_ID } from "@/lib/monetization/adsense";
 import { SNAP_PIXEL_ID } from "@/lib/social/snap-pixel";
 import "@/styles/globals.css";
 
 /**
  * Google AdSense. Unset (default) renders nothing — safe to ship ahead of
  * the AdSense account actually being approved. Once set (to this site's
- * publisher id, e.g. "ca-pub-2591617255330622"), this is also exactly the
- * "AdSense code snippet" Google's site-verification step asks to be
- * placed between <head></head> tags on every page — so setting the env
- * var and deploying is the whole "connect your site" step; no further
- * code change needed, just click "Verify" on the AdSense site page after.
+ * publisher id, e.g. "ca-pub-2591617255330622" — see
+ * @/lib/monetization/adsense), this is also exactly the "AdSense code
+ * snippet" Google's site-verification step asks to be placed between
+ * <head></head> tags on every page — so setting the env var and
+ * deploying is the whole "connect your site" step; no further code
+ * change needed, just click "Verify" on the AdSense site page after.
+ * ads.txt (a separate, independent check in AdSense's dashboard) is
+ * handled by src/app/ads.txt/route.ts from this same env var.
  * (Ad placement/Auto ads is a separate, later step once the account is
  * approved — this alone doesn't yet show any ad.)
  *
@@ -27,7 +31,6 @@ import "@/styles/globals.css";
  * Server Component's JSX renders as literal static HTML, which is what
  * "paste this code between <head></head>" needs.
  */
-const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
