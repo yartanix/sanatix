@@ -10,11 +10,13 @@ import { timingSafeEqual, createHmac } from "node:crypto";
 //    hub.challenge if hub.verify_token matches what's configured.
 //
 // 2. POST — every inbound event (a message, a button tap, a delivery
-//    status update). The only thing this route currently acts on is a
-//    quick-reply button tap on an interactive RSVP template (Phase 1
-//    of the WhatsApp integration roadmap) — everything else is
-//    acknowledged (200) and ignored, since Meta retries undelivered
-//    webhooks and a non-200 response just causes needless retries.
+//    status update). This route acts on two kinds of event, both part
+//    of Phase 1 of the WhatsApp integration roadmap: a quick-reply
+//    button tap on an interactive RSVP template, and a template
+//    delivery/read receipt (migration 041's apply_whatsapp_status).
+//    Everything else is acknowledged (200) and ignored, since Meta
+//    retries undelivered webhooks and a non-200 response just causes
+//    needless retries.
 //
 // Nothing here is reachable/testable until Fahoood's Meta Business
 // Manager verification (see the strategy doc) is done and this URL is
@@ -98,6 +100,11 @@ export async function POST(req: NextRequest) {
         for (const message of messages) {
           await handleInboundMessage(admin, message);
         }
+
+        const statuses = change?.value?.statuses ?? [];
+        for (const status of statuses) {
+          await handleStatusUpdate(admin, status);
+        }
       }
     }
   } catch (err) {
@@ -155,6 +162,29 @@ async function handleInboundMessage(
   after(() => notifyHostOfWhatsAppRsvp(admin, rsvp, status).catch((err) =>
     console.error("[whatsapp webhook] notifyHostOfWhatsAppRsvp failed:", err)
   ));
+}
+
+// A delivery/read receipt: { id: "<wamid>", status: "sent"|"delivered"|
+// "read"|"failed", ... }. Correlates on the same wamid already stored
+// in party_guests.whatsapp_message_id (migration 040) — see migration
+// 041 for the forward-only status transition this calls into.
+async function handleStatusUpdate(
+  admin: ReturnType<typeof createAdminClient>,
+  status: Record<string, unknown>
+) {
+  const wamid = typeof status.id === "string" ? status.id : undefined;
+  const newStatus = typeof status.status === "string" ? status.status : undefined;
+  if (!wamid || !newStatus) return;
+  if (!["sent", "delivered", "read", "failed"].includes(newStatus)) return; // e.g. "deleted" — nothing to capture
+
+  const { error } = await admin.rpc("apply_whatsapp_status", {
+    p_whatsapp_message_id: wamid,
+    p_status: newStatus,
+  });
+
+  if (error) {
+    console.error("[whatsapp webhook] apply_whatsapp_status failed:", error.message);
+  }
 }
 
 async function notifyHostOfWhatsAppRsvp(
