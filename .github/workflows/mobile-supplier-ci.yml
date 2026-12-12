@@ -23,6 +23,7 @@ name: Mobile Supplier CI/CD
 #   SUPPLIER_ASC_API_KEY_ISSUER_ID      – that key's issuer ID
 #   SUPPLIER_ASC_API_KEY_ID             – that key's ID
 #   SUPPLIER_GOOGLE_SERVICE_ACCOUNT_JSON_BASE64 – Supplier app's Play Console service account JSON, base64-encoded
+#   TESTER_NOTIFY_SECRET                – shared with mobile-ci.yml — see docs/release-notify.md
 #
 # None of these are needed just to get CI typechecking PRs — only the
 # build, update and submit jobs use them, and those only run once EAS/the
@@ -177,6 +178,19 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: eas submit --platform android --profile production --non-interactive --latest
+      - name: Notify testers
+        # Only reached if both submit steps above succeeded (or were
+        # skipped for a platform not built this run) — a submission that
+        # failed shouldn't tell testers a new version is ready. See
+        # docs/release-notify.md for what this actually sends and the
+        # one-time secret setup it needs.
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          curl -sf -X POST "https://sanatix.net/api/internal/notify-testers" \
+            -H "Authorization: Bearer ${{ secrets.TESTER_NOTIFY_SECRET }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"app\": \"sanatix-supplier\", \"version\": \"$VERSION\"}" \
+            || echo "::warning::Notify-testers call failed — testers were not reminded of this release. Check TESTER_NOTIFY_SECRET is set in both GitHub and Vercel (see docs/release-notify.md)."
       - name: Clean up credential files
         if: always()
         run: rm -f asc-api-key.p8 google-service-account.json
