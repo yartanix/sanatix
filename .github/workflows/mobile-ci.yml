@@ -213,7 +213,7 @@ jobs:
         # one-time secret setup it needs.
         run: |
           VERSION=$(node -p "require('./app.json').expo.version")
-          curl -sf -X POST "https://sanatix.net/api/internal/notify-testers" \
+          curl -sfL -X POST "https://sanatix.net/api/internal/notify-testers" \
             -H "Authorization: Bearer ${{ secrets.TESTER_NOTIFY_SECRET }}" \
             -H "Content-Type: application/json" \
             -d "{\"app\": \"sanatix\", \"version\": \"$VERSION\"}" \
