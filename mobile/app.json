@@ -67,7 +67,6 @@
           "color": "#C8973A"
         }
       ],
-      "./plugins/withPodfilePostInstall",
       [
         "expo-build-properties",
         {
