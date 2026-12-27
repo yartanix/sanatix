@@ -2,11 +2,12 @@
 
 import { useTranslations, useLocale } from "next-intl";
 import { Link, useRouter, usePathname } from "@/i18n/routing";
-import { Menu, X, Globe, LayoutDashboard, LogOut, ShieldCheck, PartyPopper, Users } from "lucide-react";
+import { Menu, X, Globe, LayoutDashboard, LogOut, ShieldCheck, PartyPopper, Users, Ticket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import NotificationBell from "@/components/layout/NotificationBell";
+import { isGuestUser } from "@/lib/supabase/guest";
 
 export default function Navbar() {
   const t = useTranslations();
@@ -18,6 +19,7 @@ export default function Navbar() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   const isRTL = locale === "ar";
+  const isGuest = isGuestUser(user);
 
   useEffect(() => {
     const supabase = createClient();
@@ -127,7 +129,23 @@ export default function Navbar() {
             <Globe size={13} aria-hidden="true" />
             {isRTL ? "EN" : "ع"}
           </button>
-          {user ? (
+          {isGuest ? (
+            <>
+              <Link href="/bookings" className="flex items-center gap-1.5 text-sm text-brand-warm-white/75 hover:text-brand-warm-white transition-colors">
+                <Ticket size={15} />
+                {isRTL ? "حجوزاتي" : "My Bookings"}
+              </Link>
+              <span className="text-xs text-brand-warm-white/50 border border-white/15 rounded-full px-3 py-1.5">
+                {t("auth.guestBadge")}
+              </span>
+              <Link
+                href="/register"
+                className="text-sm font-semibold text-brand-warm-white px-4 py-2 rounded-full border border-white/20 hover:border-white/40 transition-colors"
+              >
+                {t("auth.guestSaveAccount")}
+              </Link>
+            </>
+          ) : user ? (
             <>
               <NotificationBell isRTL={isRTL} />
               <Link href="/community" className="flex items-center gap-1.5 text-sm text-brand-warm-white/75 hover:text-brand-warm-white transition-colors">
@@ -208,7 +226,20 @@ export default function Navbar() {
             </Link>
           ))}
           <div className="pt-2 flex items-center gap-3 border-t border-white/[0.08]">
-            {user ? (
+            {isGuest ? (
+              <>
+                <Link href="/bookings" className="text-sm text-brand-warm-white/75" onClick={() => setMenuOpen(false)}>
+                  {isRTL ? "حجوزاتي" : "My Bookings"}
+                </Link>
+                <Link
+                  href="/register"
+                  className="text-sm font-semibold text-brand-midnight px-4 py-2 rounded-full bg-gradient-to-br from-brand-gold-light to-brand-gold"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t("auth.guestSaveAccount")}
+                </Link>
+              </>
+            ) : user ? (
               <>
                 <Link href="/notifications" className="text-sm text-brand-warm-white/75" onClick={() => setMenuOpen(false)}>
                   {isRTL ? "الإشعارات" : "Notifications"}
