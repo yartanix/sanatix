@@ -9,6 +9,7 @@ import AuthShell, { authInputClass, authLabelClass, authSubmitClass } from "@/co
 import FormStatus from "@/components/auth/FormStatus";
 import GoogleButton from "@/components/auth/GoogleButton";
 import PasswordField from "@/components/auth/PasswordField";
+import { continueAsGuest } from "@/lib/supabase/guest";
 
 export default function LoginPage() {
   const t = useTranslations();
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
   // /auth/callback sends people back here with ?error=auth_callback_failed
   // when a Google sign-in or emailed link couldn't be completed.
   const [error, setError] = useState<string | null>(
@@ -53,6 +55,22 @@ export default function LoginPage() {
       return;
     }
     router.push("/dashboard");
+  }
+
+  async function handleGuest() {
+    setGuestLoading(true);
+    setError(null);
+    const { error } = await continueAsGuest();
+    if (error) {
+      setError(error.message);
+      setGuestLoading(false);
+      return;
+    }
+    if (next && redirectTo !== "/dashboard") {
+      window.location.assign(redirectTo);
+      return;
+    }
+    router.push("/");
   }
 
   return (
@@ -107,6 +125,15 @@ export default function LoginPage() {
       </div>
 
       <GoogleButton />
+
+      <button
+        type="button"
+        onClick={handleGuest}
+        disabled={guestLoading}
+        className="w-full text-center text-sm font-medium text-brand-ink/70 hover:text-brand-ink underline-offset-4 hover:underline mt-4 py-1"
+      >
+        {guestLoading ? t("common.loading") : t("auth.continueAsGuest")}
+      </button>
 
       <p className="text-center text-sm text-brand-ink/60 mt-5">
         {t("auth.noAccount")}{" "}
