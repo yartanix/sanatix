@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/routing";
@@ -10,6 +10,7 @@ import FormStatus from "@/components/auth/FormStatus";
 import GoogleButton from "@/components/auth/GoogleButton";
 import PasswordField from "@/components/auth/PasswordField";
 import { trackSnapEvent } from "@/lib/social/snap-pixel";
+import { isGuestUser } from "@/lib/supabase/guest";
 
 type Role = "customer" | "organizer" | "supplier";
 
@@ -45,11 +46,67 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guestUpgradeSent, setGuestUpgradeSent] = useState(false);
+
+  // A visitor who's been browsing/booking as a guest already has a real
+  // auth.users row (anonymous) with a profiles row and possibly bookings
+  // tied to it — don't throw that away with a fresh signUp(). Detected
+  // once on mount; only customer registration applies to a guest upgrade
+  // (they're already acting as a customer), so the role step is skipped.
+  const [isGuestUpgrade, setIsGuestUpgrade] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (isGuestUser(user)) {
+        setIsGuestUpgrade(true);
+        setRole("customer");
+        setStep(2);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    if (isGuestUpgrade) {
+      // Links real credentials to the existing anonymous session in
+      // place (same auth.users.id) instead of creating a second account,
+      // so the guest's profile/bookings carry over untouched. This
+      // sends a confirmation email; the account becomes non-anonymous
+      // once the user clicks it (handled by the existing /auth/callback
+      // route, same as any other email confirmation).
+      const { error: updateError } = await supabase.auth.updateUser({
+        email,
+        password,
+        data: { full_name: fullName, phone },
+      });
+
+      if (updateError) {
+        setError(updateError.message);
+        setLoading(false);
+        return;
+      }
+
+      // handle_new_user() (migration 028) only fires on INSERT, so the
+      // guest's already-created profiles row needs these filled in by
+      // hand — it was created with full_name/phone null at guest sign-in.
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("profiles").update({ full_name: fullName, phone }).eq("id", user.id);
+      }
+
+      trackSnapEvent("SIGN_UP", { sign_up_method: "email" });
+      setLoading(false);
+      setError(null);
+      // Tell them to check their inbox rather than redirecting — the
+      // account isn't confirmed yet, so sending them to /dashboard now
+      // would be misleading.
+      setGuestUpgradeSent(true);
+      return;
+    }
 
     const { error } = await supabase.auth.signUp({
       email,
@@ -75,10 +132,20 @@ export default function RegisterPage() {
     router.push("/dashboard");
   }
 
+  if (guestUpgradeSent) {
+    return (
+      <AuthShell title={t("auth.registerTitle")}>
+        <p className="text-center text-sm text-brand-ink/70">{t("auth.guestUpgradeSent")}</p>
+      </AuthShell>
+    );
+  }
+
   return (
-    <AuthShell title={t("auth.registerTitle")}>
-      {/* Step 1: Choose role */}
-      {step === 1 && (
+    <AuthShell title={isGuestUpgrade ? t("auth.guestUpgradeTitle") : t("auth.registerTitle")}>
+      {/* Step 1: Choose role — skipped for a guest upgrade, since they're
+          already acting as a customer and keeping that session's data is
+          the whole point. */}
+      {step === 1 && !isGuestUpgrade && (
         <div>
           <fieldset className="mb-6">
             <legend className="text-sm text-brand-ink/70 mb-5 text-center w-full">{t("auth.joiningAs")}</legend>
@@ -129,13 +196,15 @@ export default function RegisterPage() {
       {/* Step 2: Fill details */}
       {step === 2 && (
         <form onSubmit={handleRegister} className="space-y-4">
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            className="text-sm text-brand-ink/60 hover:text-brand-ink mb-2 flex items-center gap-1"
-          >
-            <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t("common.back")}
-          </button>
+          {!isGuestUpgrade && (
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="text-sm text-brand-ink/60 hover:text-brand-ink mb-2 flex items-center gap-1"
+            >
+              <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t("common.back")}
+            </button>
+          )}
 
           <FormStatus message={error} />
 
