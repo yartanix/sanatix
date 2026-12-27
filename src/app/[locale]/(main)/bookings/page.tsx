@@ -12,7 +12,7 @@ export default async function BookingsPage() {
   const isRTL = locale === "ar";
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/login`);
+  if (!user) redirect(`/${locale}/login?next=/${locale}/bookings`);
 
   const { data: bookings } = await supabase
     .from("bookings")
