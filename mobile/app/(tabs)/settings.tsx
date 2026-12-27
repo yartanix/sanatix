@@ -3,6 +3,7 @@ import { View, Text, TextInput, Pressable, ActivityIndicator, ScrollView, Alert 
 import { router } from "expo-router";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { isGuestUser } from "@/lib/guest";
 import { styles, colors } from "@/lib/styles";
 
 const label = { fontSize: 13, fontWeight: "600" as const, color: colors.ink, marginTop: 16, marginBottom: 6 };
@@ -102,6 +103,24 @@ export default function SettingsScreen() {
         </Text>
         <Pressable style={styles.goldButton} onPress={() => router.push("/login")}>
           <Text style={styles.goldButtonText}>Sign in</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  // Mirrors the web navbar's guest badge + "Save my account" CTA
+  // (src/components/layout/Navbar.tsx) — a browsing-without-login visitor
+  // has a real (anonymous) session by this point, so !session above
+  // doesn't catch them; this is the one extra branch that does.
+  if (isGuestUser(session.user)) {
+    return (
+      <View style={[styles.screen, { alignItems: "center", justifyContent: "center", padding: 24 }]}>
+        <Text style={[styles.h1, { textAlign: "center", marginBottom: 6 }]}>You&apos;re browsing as a guest</Text>
+        <Text style={[styles.subtle, { textAlign: "center", marginBottom: 20 }]}>
+          Save your bookings and parties to a real account so you don&apos;t lose them.
+        </Text>
+        <Pressable style={styles.goldButton} onPress={() => router.push("/register")}>
+          <Text style={styles.goldButtonText}>Save my account</Text>
         </Pressable>
       </View>
     );
