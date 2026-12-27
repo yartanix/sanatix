@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable, ActivityIndicator, Image } from "rea
 import { useLocalSearchParams, useFocusEffect, router } from "expo-router";
 import { Minus, Plus, Ticket, Lock, MapPin, Calendar } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
+import { continueAsGuest } from "@/lib/guest";
 import { styles, colors } from "@/lib/styles";
 import type { SanatixEvent, TicketType } from "@/lib/types";
 
@@ -60,9 +61,16 @@ export default function DiscoverEventScreen() {
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      setBooking(false);
-      router.push("/login");
-      return;
+      // Matches the web app's guest-mode TicketSelector: sign the visitor
+      // in anonymously (rides the same handle_new_user() trigger + RLS as
+      // a real account) instead of bouncing them to /login, so a first-time
+      // visitor can book without creating an account first.
+      const { error: guestError } = await continueAsGuest();
+      if (guestError) {
+        setBooking(false);
+        router.push("/login");
+        return;
+      }
     }
 
     const items = Object.entries(quantities)
