@@ -162,6 +162,11 @@
     "updatePassword": "Update password",
     "passwordUpdated": "Your password has been updated.",
     "resetLinkInvalid": "This reset link is invalid or has expired. Request a new one.",
-    "callbackFailed": "We couldn't complete sign-in. Please try again."
+    "callbackFailed": "We couldn't complete sign-in. Please try again.",
+    "continueAsGuest": "Continue as a guest",
+    "guestBadge": "Guest",
+    "guestSaveAccount": "Save my account",
+    "guestUpgradeTitle": "Save your bookings — create an account",
+    "guestUpgradeSent": "Almost done — check your email to confirm your address and finish creating your account. Your bookings are already saved and will carry over."
   }
 }
