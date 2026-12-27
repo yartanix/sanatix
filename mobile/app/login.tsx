@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { continueAsGuest } from "@/lib/guest";
 import { styles, colors } from "@/lib/styles";
 
 // Reuses the exact same Supabase auth project as sanatix.net — an
@@ -10,7 +11,19 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  async function handleGuest() {
+    setGuestLoading(true);
+    const { error } = await continueAsGuest();
+    setGuestLoading(false);
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
+    router.replace("/(tabs)/events");
+  }
 
   async function handleLogin() {
     if (!email.trim() || !password) return;
@@ -83,6 +96,20 @@ export default function LoginScreen() {
           <Text style={{ color: colors.inkFaint, fontSize: 13 }}>
             Don&apos;t have an account? <Text style={{ color: colors.gold, fontWeight: "600" }}>Sign up</Text>
           </Text>
+        </Pressable>
+
+        <Pressable
+          style={[styles.outlineButton, { marginTop: 24 }, guestLoading && styles.disabled]}
+          onPress={handleGuest}
+          disabled={guestLoading}
+          accessibilityRole="button"
+          accessibilityLabel="Continue as Guest"
+        >
+          {guestLoading ? (
+            <ActivityIndicator color={colors.gold} />
+          ) : (
+            <Text style={styles.outlineButtonText}>Browse without logging in</Text>
+          )}
         </Pressable>
       </View>
     </KeyboardAvoidingView>

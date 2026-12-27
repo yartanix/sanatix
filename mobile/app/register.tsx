@@ -2,6 +2,8 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth-context";
+import { isGuestUser } from "@/lib/guest";
 import { styles, colors } from "@/lib/styles";
 
 // The mobile-only entry point for "I am joining as a..." (the web
@@ -19,6 +21,14 @@ const ROLE_OPTIONS: { value: JoinRole; label: string; desc: string }[] = [
 ];
 
 export default function RegisterScreen() {
+  const { session } = useAuth();
+  // Mirrors the web register page's guest-upgrade detection
+  // (src/app/[locale]/(auth)/register/page.tsx): a visitor who tapped
+  // "Browse without logging in" already has a real (anonymous) session,
+  // so this screen's job for them is to attach real credentials to that
+  // SAME session/user — not create a brand-new one — so their guest
+  // bookings and parties carry over.
+  const isGuestUpgrade = isGuestUser(session?.user);
   const [role, setRole] = useState<JoinRole>("customer");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,13 +37,47 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
+  const [guestUpgradeSent, setGuestUpgradeSent] = useState(false);
 
-  const canSubmit = fullName.trim().length > 0 && email.trim().length > 0 && password.length >= 8;
+  // The role picker is hidden entirely for a guest upgrade (below), and
+  // its role already defaults to "customer" — a guest only ever reaches
+  // this screen from the attendee-facing app — so there's no state to
+  // force here; the role picker JSX branch just never renders for them.
+  const canSubmit = (isGuestUpgrade || fullName.trim().length > 0) && email.trim().length > 0 && password.length >= 8;
 
   async function handleRegister() {
     if (!canSubmit) return;
     setLoading(true);
     setErrorMsg(null);
+
+    if (isGuestUpgrade && session) {
+      // updateUser() attaches email+password to the EXISTING anonymous
+      // user in place (not a new signUp()) — same approach as the web
+      // register page's guest-upgrade branch. handle_new_user() only
+      // fires on INSERT, not UPDATE, so the profile row needs its own
+      // update here too.
+      const { error } = await supabase.auth.updateUser({
+        email: email.trim(),
+        password,
+        data: { full_name: fullName.trim() || null, phone: phone.trim() || null },
+      });
+      if (!error) {
+        await supabase
+          .from("profiles")
+          .update({ full_name: fullName.trim() || null, phone: phone.trim() || null })
+          .eq("id", session.user.id);
+      }
+      setLoading(false);
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      // Changing email requires confirming it before the new credentials
+      // take effect — same as the web flow.
+      setGuestUpgradeSent(true);
+      return;
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -53,6 +97,21 @@ export default function RegisterScreen() {
     router.replace("/parties");
   }
 
+  if (guestUpgradeSent) {
+    return (
+      <View style={[styles.screen, { alignItems: "center", justifyContent: "center", padding: 24 }]}>
+        <Text style={[styles.h1, { textAlign: "center", marginBottom: 10 }]}>Check your email</Text>
+        <Text style={[styles.subtle, { textAlign: "center", marginBottom: 20 }]}>
+          We sent a confirmation link to {email.trim()}. Open it to finish saving your account — your bookings and
+          parties stay exactly as they are.
+        </Text>
+        <Pressable style={styles.goldButton} onPress={() => router.replace("/(tabs)/settings")}>
+          <Text style={styles.goldButtonText}>Done</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   if (checkEmail) {
     return (
       <View style={[styles.screen, { alignItems: "center", justifyContent: "center", padding: 24 }]}>
@@ -70,28 +129,34 @@ export default function RegisterScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, flexGrow: 1, justifyContent: "center" }}>
-        <Text style={styles.h1}>Create your account</Text>
-        <Text style={[styles.subtle, { marginBottom: 20 }]}>Join Sanatix</Text>
+        <Text style={styles.h1}>{isGuestUpgrade ? "Save your account" : "Create your account"}</Text>
+        <Text style={[styles.subtle, { marginBottom: 20 }]}>
+          {isGuestUpgrade ? "Keep your bookings and parties by adding an email and password" : "Join Sanatix"}
+        </Text>
 
-        <Text style={{ fontSize: 13, fontWeight: "600", color: colors.ink, marginBottom: 8 }}>I am joining as a...</Text>
-        <View style={{ gap: 8, marginBottom: 18 }}>
-          {ROLE_OPTIONS.map((opt) => {
-            const selected = role === opt.value;
-            return (
-              <Pressable
-                key={opt.value}
-                onPress={() => setRole(opt.value)}
-                style={[
-                  styles.card,
-                  { borderColor: selected ? colors.gold : "rgba(0,0,0,0.05)", borderWidth: selected ? 2 : 1 },
-                ]}
-              >
-                <Text style={{ fontSize: 14, fontWeight: "700", color: colors.ink }}>{opt.label}</Text>
-                <Text style={styles.subtle}>{opt.desc}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {!isGuestUpgrade && (
+          <>
+            <Text style={{ fontSize: 13, fontWeight: "600", color: colors.ink, marginBottom: 8 }}>I am joining as a...</Text>
+            <View style={{ gap: 8, marginBottom: 18 }}>
+              {ROLE_OPTIONS.map((opt) => {
+                const selected = role === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => setRole(opt.value)}
+                    style={[
+                      styles.card,
+                      { borderColor: selected ? colors.gold : "rgba(0,0,0,0.05)", borderWidth: selected ? 2 : 1 },
+                    ]}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: "700", color: colors.ink }}>{opt.label}</Text>
+                    <Text style={styles.subtle}>{opt.desc}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
 
         <TextInput
           style={styles.input}
@@ -151,14 +216,20 @@ export default function RegisterScreen() {
           onPress={handleRegister}
           disabled={loading || !canSubmit}
         >
-          {loading ? <ActivityIndicator color={colors.midnight} /> : <Text style={styles.goldButtonText}>Create account</Text>}
+          {loading ? (
+            <ActivityIndicator color={colors.midnight} />
+          ) : (
+            <Text style={styles.goldButtonText}>{isGuestUpgrade ? "Save my account" : "Create account"}</Text>
+          )}
         </Pressable>
 
-        <Pressable style={{ marginTop: 18, alignItems: "center" }} onPress={() => router.replace("/login")}>
-          <Text style={{ color: colors.inkFaint, fontSize: 13 }}>
-            Already have an account? <Text style={{ color: colors.gold, fontWeight: "600" }}>Sign in</Text>
-          </Text>
-        </Pressable>
+        {!isGuestUpgrade && (
+          <Pressable style={{ marginTop: 18, alignItems: "center" }} onPress={() => router.replace("/login")}>
+            <Text style={{ color: colors.inkFaint, fontSize: 13 }}>
+              Already have an account? <Text style={{ color: colors.gold, fontWeight: "600" }}>Sign in</Text>
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
